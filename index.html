@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Huakaʻi pua (Copy) (Copy)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--ink:#EDEDED;--soft:#8A8A8A;--faint:#262626;--cell:#0A0A0A;
+  --mauka:#2BB673;--mauka-d:#0B5E3A;--kula:#F2B632;--kula-d:#A8600C;--makai:#3D6FE0;--makai-d:#16307F;--none:#9A8F86;--none-d:#4E4740;--tag-fav:#FF2BD1;--tag-hard:#FF6A1F;--tag-re:#A066FF;
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000}}
+:root[data-theme="dark"]{--bg:#000}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column}
+#sortRow{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px 4px;position:relative;z-index:3}
+#sortLab{font-size:12px;color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+nav{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--faint);border-radius:999px;flex-wrap:wrap;justify-content:center}
+nav button{font:inherit;font-size:13px;color:var(--soft);background:none;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;transition:color .2s,background .2s}
+nav button:hover{color:var(--ink)}
+nav button[aria-pressed="true"]{color:var(--ink);background:#1C1C1C}
+nav button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+#stage{flex:1;position:relative}
+#cells{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
+#cells.on{opacity:1;pointer-events:auto}
+.moku{position:absolute;border:1px solid #3A3A3A;border-radius:3px}
+.moku .mlab{position:absolute;left:10px;top:7px;right:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.cell{position:absolute;background:var(--cell);border:1px solid var(--faint);border-radius:2px}
+.cell .lab{position:absolute;left:10px;top:7px;right:10px;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;transition:color .2s}
+.cell:hover .lab,.cell.hot .lab{color:var(--ink)}
+.pua{position:absolute;overflow:visible;cursor:pointer;outline:none;z-index:2;
+  transition:left .9s cubic-bezier(.2,.8,.2,1),top .9s cubic-bezier(.2,.8,.2,1),width .9s cubic-bezier(.2,.8,.2,1),height .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+#stage.dock .pua{transition:left .14s ease-out,top .14s ease-out,width .14s ease-out,height .14s ease-out,transform .14s ease-out}
+.pua path{transition:transform .25s ease,opacity .4s ease,filter .4s ease;transform-origin:50px 50px;transform-box:view-box}
+#stage.has-pick .pua:not(.fav):not(.hard):not(.re) path{opacity:.4}
+.pua .orbit{display:none;fill:none;stroke:var(--tag-re);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#picks{display:flex;gap:4px;flex-wrap:wrap;min-width:0}
+#picks[hidden]{display:none}
+#stage.intro .pua path{opacity:1!important;filter:none!important}
+#picks .t{display:flex;flex-direction:column;line-height:1.25}
+#picks .lbl{font-size:12px;color:var(--soft);letter-spacing:.02em}
+#picks .val{font-size:14px;color:var(--soft);max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#picks button.done .val{color:var(--ink)}
+#picks button:not(.done) .mk{opacity:.3;box-shadow:none}
+#prompt{text-align:center;padding:28px 20px 0;position:relative;z-index:3}
+#prompt .eyebrow{font-size:12px;color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+#prompt .q{font-size:clamp(20px,2.6vw,28px);font-weight:400;margin:8px auto 0;max-width:36ch;line-height:1.3;text-wrap:balance}
+#prompt .q em{font-style:normal;color:var(--acc)}
+#prompt .q,#prompt .eyebrow,#prompt .how{transition:opacity .25s ease}
+#prompt.fade .q,#prompt.fade .eyebrow,#prompt.fade .how{opacity:0}
+#prompt .how{max-width:48ch;margin:14px auto 0;font-size:15px;color:var(--soft);line-height:1.5}
+#prompt .how[hidden]{display:none}
+#prompt .how p{margin:0 0 14px}
+#prompt .how ol{list-style:none;padding:0;margin:0;display:flex;justify-content:center;gap:10px 24px;flex-wrap:wrap}
+#prompt .how li{display:flex;align-items:center;gap:8px;color:var(--ink)}
+#prompt .how li span{color:var(--soft)}
+body.howto #sortRow{display:none}
+body.howto .pua{opacity:0;pointer-events:none}
+#demo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:clamp(16px,5vw,56px);z-index:3;pointer-events:none}
+body.howto #demo{display:flex}
+body.howto #cells,body.howto #zlabs{display:none}
+#flow #back:not([hidden]){border-color:var(--faint)}
+#demo{container-type:size}
+#demo svg{width:min(48vh,380px,88cqh,29cqw);height:min(48vh,380px,88cqh,29cqw);overflow:visible;opacity:0;animation:puaIn 1s cubic-bezier(.2,.8,.2,1) forwards}
+#demo svg:nth-child(1){animation-delay:.3s}
+#demo svg:nth-child(2){animation-delay:1.1s}
+#demo svg:nth-child(3){animation-delay:1.9s}
+@keyframes puaIn{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#demo svg{animation:none;opacity:1}}
+#flow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 24px 20px;border-top:1px solid var(--faint);position:relative;z-index:3}
+#flow .btns{display:flex;gap:8px;margin-left:auto}
+#flow button{font:inherit;font-size:15px;color:var(--soft);background:none;border:1px solid transparent;border-radius:999px;padding:9px 22px;cursor:pointer}
+#flow #back:hover:not(:disabled){color:var(--ink)}
+#flow #next{border-color:var(--faint)}
+#flow #next:not(:disabled){color:#000;background:var(--ink);border-color:var(--ink)}
+#flow button:disabled{opacity:.35;cursor:default}
+#flow button:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+#legend .chg{font:inherit;font-size:13px;color:var(--soft);background:none;border:0;padding:2px 0 0;cursor:pointer;text-decoration:underline;grid-column:2;justify-self:start}
+#legend .chg:hover{color:var(--ink)}
+#picks button{font:inherit;color:var(--soft);background:none;border:1px solid transparent;border-radius:10px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:10px;text-align:left;transition:color .2s,border-color .2s,background .2s}
+#picks button:hover{color:var(--ink)}
+#picks button[aria-pressed="true"]{color:var(--ink);border-color:var(--faint);background:#0E0E0E}
+#picks button:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+#picks b{font-weight:400;color:var(--ink)}
+.mk{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.mk.f{background:var(--tag-fav);box-shadow:0 0 8px var(--tag-fav)}
+.mk.h{background:var(--tag-hard);box-shadow:0 0 8px var(--tag-hard)}
+.mk.r{background:var(--tag-re);box-shadow:0 0 8px var(--tag-re)}
+#toPattern{font-size:14px}
+#toPattern:not(:disabled){color:var(--ink)}
+#toPattern[hidden]{display:none}
+#pattern{position:fixed;inset:0;background:#000;z-index:10;display:flex;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#pattern[hidden]{display:none}
+#patSvg{flex:1;min-width:0;height:100%;display:block}
+#patCtl{width:300px;flex:0 0 auto;padding:24px;border-left:1px solid var(--faint);overflow:auto;display:flex;flex-direction:column;gap:20px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--soft);margin-bottom:6px}
+.ctl output{color:var(--ink)}
+.ctl input{width:100%;accent-color:#EDEDED}
+#patCtl .pill{font:inherit;font-size:15px;color:var(--ink);background:#000;border:1px solid var(--soft);border-radius:999px;padding:7px 16px;cursor:pointer;align-self:flex-start}
+#patCtl .pill:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+@media (max-width:760px){#pattern{flex-direction:column}#patSvg{flex:1 1 55%;height:auto;min-height:0}#patCtl{width:auto;border-left:0;border-top:1px solid var(--faint);gap:14px;padding:16px 20px}}
+#stage:not(.chrono) .pua:hover path,#stage:not(.chrono) .pua:focus-visible path{transform:scale(1.12)}
+.pua:focus-visible{outline:1px solid var(--soft);outline-offset:2px;border-radius:50%}
+#tip{position:fixed;pointer-events:none;background:#141414;color:var(--ink);padding:6px 12px;border-radius:8px;font-size:15px;line-height:1.3;white-space:nowrap;opacity:0;transition:opacity .15s;transform:translate(-50%,calc(-100% - 12px));z-index:20}
+#tip .cat{display:flex;align-items:center;gap:6px}
+#tip .cat i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#patSvg use{cursor:default}
+#legend{display:flex;flex-direction:column;gap:8px;padding-bottom:18px;border-bottom:1px solid var(--faint)}
+#legend div{display:grid;grid-template-columns:12px 1fr;column-gap:10px;align-items:center;font-size:15px;line-height:1.3}
+#legend i{width:12px;height:12px;border-radius:50%}
+#legend span{color:var(--soft);font-size:13px;grid-column:2}
+#legend b{font-weight:400;color:var(--ink);grid-column:2}
+#patCtl .btns{display:flex;gap:8px;flex-wrap:wrap}
+#tip span{display:block;color:var(--soft);font-size:13px}
+#patCtl .pill.primary{background:var(--ink);color:#000;border-color:var(--ink)}
+#stats{position:fixed;inset:0;background:#000;z-index:11;overflow:auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#pattern{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto}
+#patHead{grid-column:1;grid-row:1;text-align:center;padding:28px 20px 0}
+#patHead .eyebrow{font-size:12px;color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+#patHead .q{font-size:clamp(20px,2.6vw,28px);font-weight:400;margin:8px auto 0;max-width:36ch;line-height:1.3;text-wrap:balance}
+#patHead .sub{max-width:48ch;margin:10px auto 0;font-size:15px;color:var(--soft);line-height:1.5}
+#patSvg{grid-column:1;grid-row:2;width:100%;height:100%;min-height:0}
+#patCtl{grid-column:2;grid-row:1/3}
+#pattern #legend{grid-column:1;grid-row:2;align-self:end;justify-self:start;margin:0 0 20px 24px;padding:14px 16px;background:rgba(0,0,0,.72);border:1px solid var(--faint);border-radius:12px;max-width:min(320px,calc(100% - 48px));z-index:2;gap:12px}
+#patBar{grid-column:1/-1;grid-row:3;display:flex;justify-content:flex-end;gap:8px;padding:12px 24px 20px;border-top:1px solid var(--faint)}
+#patBar button{font:inherit;font-size:15px;color:var(--soft);background:none;border:1px solid var(--faint);border-radius:999px;padding:9px 22px;cursor:pointer}
+#patBar #backPua:hover{color:var(--ink)}
+#patBar #toStats{color:#000;background:var(--ink);border-color:var(--ink)}
+#patBar button:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+@media (max-width:760px){#pattern{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto}#patHead{padding:16px 16px 0}#patHead .sub{font-size:14px}#patCtl{grid-column:1;grid-row:3;max-height:30vh}#patBar{grid-row:4;padding:10px 16px 14px}#pattern #legend{margin:0 0 10px 12px;padding:10px 12px;font-size:13px}}
+#patCtl #randomize{width:100%;text-align:center}
+@keyframes patIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes leiIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+#pattern.enter #patHead .eyebrow{animation:patIn .5s ease .05s both}
+#pattern.enter #patHead .q{animation:patIn .5s ease .15s both}
+#pattern.enter #patHead .sub{animation:patIn .5s ease .25s both}
+#pattern.enter #patSvg{animation:leiIn 1.1s cubic-bezier(.2,.8,.2,1) .4s both;transform-origin:50% 50%}
+#pattern.enter #legend{animation:patIn .6s ease .9s both}
+@media (prefers-reduced-motion:reduce){#pattern.enter *{animation:none!important}}
+@keyframes statsBg{from{opacity:0}to{opacity:1}}
+#stats.enter{animation:statsBg .45s ease both}
+#stats.enter .wrap>.eyebrow{animation:patIn .5s ease .15s both}
+#stats.enter .wrap>h1{animation:patIn .5s ease .25s both}
+#stats.enter .card{animation:patIn .6s ease both}
+#stats.enter .card:nth-child(1){animation-delay:.4s}
+#stats.enter .card:nth-child(2){animation-delay:.52s}
+#stats.enter .card:nth-child(3){animation-delay:.64s}
+#stats.enter .card:nth-child(4){animation-delay:.76s}
+#stats.enter .card:nth-child(5){animation-delay:.88s}
+#stats.enter .card:nth-child(6){animation-delay:1s}
+#stats.enter .foot{animation:patIn .5s ease 1.15s both}
+@media (prefers-reduced-motion:reduce){#stats.enter,#stats.enter *{animation:none!important}}
+#stats .card.lei{grid-row:span 2}
+#stats .card.lei #stLei{margin:auto auto 14px}
+#stats .card.lei #dlLei{margin-bottom:auto}
+#stats .qh{font-size:15px}
+#stats .note.cap{margin:-4px 0 12px}
+#stats .flow .rb{cursor:pointer}
+#ribPop{position:fixed;z-index:40;width:min(300px,calc(100vw - 24px));background:#0E0E0E;border:1px solid #333;border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.6);animation:patIn .2s ease both}
+#ribPop[hidden]{display:none}
+#ribPop .rp-h{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+#ribPop .rp-x{margin-left:auto;font:inherit;font-size:20px;line-height:1;color:var(--soft);background:none;border:0;cursor:pointer;padding:0 2px}
+#ribPop .rp-x:hover{color:var(--ink)}
+#ribPop .rp-x:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+#ribPop .rp-top{display:flex;align-items:center;gap:12px;margin:10px 0 10px}
+#ribPop .rp-pua{width:44px;height:44px;flex:0 0 auto;overflow:visible}
+#ribPop .rp-t{font-size:17px;color:var(--ink);line-height:1.25}
+#ribPop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13px}
+#ribPop dt{color:var(--soft)}
+#ribPop dd{margin:0;color:var(--ink)}
+#stats .qv{font-size:13px}
+#stats .qh small{font-size:inherit;margin-left:6px}
+#stats .foot{position:sticky;bottom:0;background:#000;justify-content:flex-end;border-top:1px solid var(--faint);padding:12px 0 20px;margin-top:28px;z-index:2}
+#stats .foot .pill{border-color:var(--faint);color:var(--soft);padding:9px 22px}
+#stats .foot .pill:hover{color:var(--ink)}
+#stats .foot #dlStats{color:#000;background:var(--ink);border-color:var(--ink)}
+@media (max-width:760px){#stats .card.lei{grid-row:auto}}
+#stats[hidden]{display:none}
+#stats .wrap{max-width:900px;margin:0 auto;padding:40px 24px 32px}
+#stats .eyebrow{font-size:12px;color:var(--soft);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+#stats h1{font-size:clamp(22px,3vw,30px);font-weight:400;text-align:center;margin:8px 0 32px}
+#stats .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){#stats .grid{grid-template-columns:1fr}}
+#stats .card{border:1px solid var(--faint);border-radius:14px;padding:20px}
+#stats h2{font-size:12px;font-weight:400;color:var(--soft);letter-spacing:.06em;text-transform:uppercase;margin:0 0 12px}
+#stats .row{display:flex;align-items:center;gap:12px;padding:10px 0}
+#stats .row+.row{border-top:1px solid var(--faint)}
+#stats .txt{display:flex;flex-direction:column;min-width:0;gap:2px}
+#stats .nm{font-size:15px}
+#stats .sub{font-size:13px;color:var(--soft)}
+#stats .note{font-size:13px;color:var(--soft);margin:12px 0 0}
+#stats .bar{display:flex;height:14px;border-radius:999px;overflow:hidden;gap:2px;margin:4px 0 8px}
+#stats .sw{width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+#stats .pct{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums}
+#stats .mini{width:36px;height:36px;flex:0 0 auto;overflow:visible}
+#stats .tags{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+#stats .tags i{width:10px;height:10px;border-radius:50%}
+#stats .qh{font-size:19px;color:var(--ink)}
+#stats .qh small{font-size:13px;color:var(--soft);margin-left:8px}
+#stats .qv{font-size:14px;color:var(--soft)}
+#stats .radial{display:block;width:100%;max-width:240px;margin:0 auto 12px}
+#stats .card.wide{grid-column:1/-1}
+#stats .card.lei{display:flex;flex-direction:column;align-items:center}
+#stats .card.lei h2{align-self:flex-start}
+#stLei{width:100%;max-width:340px;aspect-ratio:1;display:block;margin:0 auto 14px}
+#stats .donuts{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:760px){#stats .donuts{grid-template-columns:1fr}}
+#stats .donut h3{font-size:15px;font-weight:400;text-align:center;margin:0 0 10px}
+#saveBox{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:24px}
+#saveBox[hidden]{display:none}
+#saveBox .in{background:#0A0A0A;border:1px solid var(--faint);border-radius:14px;padding:20px;width:min(520px,100%);text-align:center}
+#saveImg{width:100%;display:block;border-radius:8px}
+#saveBox p{font-size:14px;color:var(--soft);margin:14px 0}
+#saveBox a.pill{display:inline-block;text-decoration:none;margin-right:8px}
+#saveImg{max-height:65vh;object-fit:contain}
+#stats .row.nest{border-top:0;padding:4px 0 4px 24px}
+#stats .pct.sub{font-size:13px}
+#stats .chg{font:inherit;font-size:13px;color:var(--soft);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;margin-left:auto;flex:0 0 auto}
+#stats .chg:hover{color:var(--ink)}
+#stats .foot{display:flex;justify-content:center;gap:8px;margin-top:28px}
+#stats .pill{font:inherit;font-size:15px;color:var(--ink);background:#000;border:1px solid var(--soft);border-radius:999px;padding:8px 20px;cursor:pointer}
+#stats button:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
+#stats .flowWrap{overflow-x:auto}
+#stats .flow{display:block;width:100%;min-width:620px;height:auto}
+#stats .flow .rb{transition:opacity .2s;opacity:.55}
+#stats .flow.hl .rb{opacity:.12}
+#stats .flow.hl .rb.on{opacity:.85}
+.zbub{position:absolute;border-radius:50%;background:color-mix(in srgb,var(--zc) 9%,transparent);border:1px solid color-mix(in srgb,var(--zc) 45%,transparent)}
+#zlabs{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .6s}
+#zlabs.on{opacity:1}
+#zlabs .zlab{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:#000;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--zc) 55%,transparent);transition:left .9s cubic-bezier(.2,.8,.2,1),top .9s cubic-bezier(.2,.8,.2,1)}
+#zlabs .zlab i{width:10px;height:10px;border-radius:50%;background:var(--zc);box-shadow:0 0 6px var(--zc)}
+#zlabs .zlab b{font-weight:400;color:var(--soft)}
+body.welcome #sortRow,body.welcome #flow{display:none}
+body.welcome #stage{margin-bottom:92px}
+#beginLei{display:none;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;font:inherit;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#000;background:var(--ink);border:0;border-radius:999px;padding:14px 34px;cursor:pointer;white-space:nowrap}
+body.welcome #beginLei{display:block}
+#beginLei:hover{background:#fff}
+#beginLei:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.pua,#stage.dock .pua{transition:none}}
+</style>
+</head>
+<body class="welcome">
+<div id="prompt" aria-live="polite"><div class="eyebrow"></div><h1 class="q"></h1><div class="how" hidden></div></div>
+<div id="sortRow"><span id="sortLab">Sort by</span>
+<nav aria-labelledby="sortLab">
+  <button type="button" data-mode="chrono" aria-pressed="true">Chronological</button>
+  <button type="button" data-mode="zone" aria-pressed="false">Ahupuaʻa zone</button>
+  <button type="button" data-mode="geo" aria-pressed="false">Moku and ahupuaʻa</button>
+</nav></div>
+<div id="stage" class="chrono"><div id="cells"></div></div>
+<button type="button" id="beginLei">Next</button>
+<div id="flow">
+  <div id="picks" role="group" aria-label="Your pua">
+    <button type="button" data-step="fav" aria-pressed="true"><span class="mk f"></span><span class="t"></span></button>
+    <button type="button" data-step="hard" aria-pressed="false"><span class="mk h"></span><span class="t"></span></button>
+    <button type="button" data-step="re" aria-pressed="false"><span class="mk r"></span><span class="t"></span></button>
+  </div>
+  <div class="btns"><button type="button" id="back">Back</button><button type="button" id="next">Next</button></div>
+</div>
+<section id="pattern" hidden aria-label="Your lei">
+  <div id="patHead"><div class="eyebrow">Maikaʻi e Future Ancestor</div><h1 class="q">Weave your lei of huakaʻi</h1><p class="sub">Use the menu on the right to customize your lei. When you are pau, continue to reveal what your lei holds.</p></div>
+  <svg id="patSvg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your three pua repeated around a circle"></svg>
+  <div id="legend" aria-label="Legend"></div>
+  <div id="patCtl">
+    <div class="btns"><button type="button" class="pill" id="randomize">Randomize Lei</button></div>
+    <div class="ctl"><label for="ovIn">Pua overlap <output id="ovInV"></output></label><input type="range" id="ovIn" min="0" max="70" value="30"></div>
+    <div class="ctl"><label for="rotIn">Pua rotation <output id="rotInV"></output></label><input type="range" id="rotIn" min="0" max="360" value="0"></div>
+    <div class="ctl"><label for="shp">Pua shape <output id="shpV"></output></label><input type="range" id="shp" min="-100" max="100" value="0"></div>
+    <div class="ctl"><label for="ovOut">Pua repetition <output id="ovOutV"></output></label><input type="range" id="ovOut" min="0" max="90" value="20"></div>
+    <div class="ctl"><label for="scl">Pua size <output id="sclV"></output></label><input type="range" id="scl" min="0" max="100" value="40"></div>
+    <div class="ctl"><label for="tw">Lei Twist <output id="twV"></output></label><input type="range" id="tw" min="0" max="90" value="0"></div>
+    <div class="ctl"><label for="opR">Pua opacity <output id="opRV"></output></label><input type="range" id="opR" min="0" max="90" value="20"></div>
+    <div class="ctl"><label for="gDist">Glow distance <output id="gDistV"></output></label><input type="range" id="gDist" min="0" max="40" value="6"></div>
+    <div class="ctl"><label for="gOp">Glow opacity <output id="gOpV"></output></label><input type="range" id="gOp" min="0" max="100" value="80"></div>
+    <div class="ctl"><label for="gVib">Glow vibrancy <output id="gVibV"></output></label><input type="range" id="gVib" min="0" max="100" value="60"></div>
+  </div>
+  <div id="patBar"><button type="button" id="backPua">Back</button><button type="button" id="toStats">Next</button></div>
+</section>
+<section id="stats" hidden aria-label="What your lei holds"><div class="wrap">
+  <div class="eyebrow">Hālau Hekili - Semester 01</div>
+  <h1>My Lei of Huakaʻi</h1>
+  <div class="grid">
+    <div class="card lei"><h2>Your lei</h2><img id="stLei" alt="Your finished lei"><button type="button" class="pill" id="dlLei">Download PNG</button></div>
+    <div class="card"><h2>Huakaʻi in your lei</h2><div id="stH"></div></div>
+    <div class="card"><h2>Huakaʻi by question</h2><div id="stQ"></div></div>
+    <div class="card wide"><h2>Zones</h2><p class="note cap">The percentage of ahupuaʻa zones represented in your lei.</p><div id="stZ"></div></div>
+    <div class="card wide"><h2>Moku and ahupuaʻa</h2><p class="note cap">The number and percentage of moku and ahupuaʻa represented in your lei.</p><div id="stM" class="donuts"></div></div>
+    <div class="card wide"><h2>Your pilina with ʻāina</h2><div class="flowWrap" id="stF"></div><p class="note">Where you remember, reflect and reimagine as a Future Ancestor. Each ribbon follows one choice from its question, through its ahupuaʻa zone, to the place it happened and its huakaʻi. Place bars are shaded by moku, matching the moku chart above. Hover a question to trace its path, or tap a ribbon to see its huakaʻi.</p><p class="note" id="stFSplit">Huakaʻi that span two zones split their ribbon in half.</p></div>
+  </div>
+  <div class="foot"><button type="button" class="pill" id="stBack">Back</button><button type="button" class="pill" id="dlStats">Download</button></div>
+  <div id="ribPop" role="dialog" aria-label="Huakaʻi details" hidden></div>
+  <div id="saveBox" hidden role="dialog" aria-label="Save your lei"><div class="in"><img id="saveImg" alt="Your lei as a PNG"><p id="saveMsg">Right-click the image (or press and hold on a phone) and choose Save Image.</p><button type="button" class="pill" id="saveClose">Close</button></div></div>
+</div></section>
+
+<div id="tip" role="tooltip"></div>
+<script>
+const DATA=[{"name":"Uncle Hanaleʻs Farm","date":"2026-08-25","grades":[10],"kumu":["Ikaika"],"lat":21.48647606,"lng":-157.8497287,"moku":"Koʻolauloa","ahupuaa":"Waiāhole","zone":"kula","zone2":"makai"},{"name":"Plantation Village","date":"2026-09-22","grades":[9,10],"kumu":["Sarah","Tammy"],"lat":21.38572778,"lng":-158.0116972,"moku":"ʻEwa","ahupuaa":"Waikele","zone":"kula","zone2":null},{"name":"HIFF @ Kahala","date":"2026-10-27","grades":[9,10,11,12],"kumu":[],"lat":21.27795357,"lng":-157.7876036,"moku":"Kona","ahupuaa":"Waikīkī","zone":"kula","zone2":null},{"name":"Mauna ʻAla","date":"2026-11-20","grades":[9,10],"kumu":[],"lat":21.32561405,"lng":-157.8474294,"moku":"Kona","ahupuaa":"Honolulu","zone":"kula","zone2":"mauka"},{"name":"Polynesian Cultural Center","date":"2026-12-11","grades":[11,12],"kumu":[],"lat":21.6407463,"lng":-157.9210169,"moku":"Koʻolaupoko","ahupuaa":"Lāʻiemaloʻo","zone":"kula","zone2":"makai"},{"name":"Moʻolelo Tour","date":"2026-08-20","grades":[9,10],"kumu":["Tammy","Jared"],"lat":21.31017228,"lng":-157.6505112,"moku":"Koʻolaupoko","ahupuaa":"Waimānalo","zone":"makai","zone2":null},{"name":"Planting huli with Kumu Ikaika","date":"2026-08-28","grades":[9,10],"kumu":["Ikaika","Zack"],"lat":21.40818080131872,"lng":-157.8122604,"moku":"Koʻolaupoko","ahupuaa":"Kāneʻohe","zone":"kula","zone2":null},{"name":"Internship","date":"2026-09-22","grades":[],"kumu":[],"lat":21.33576602,"lng":-157.7147009,"moku":"Koʻolaupoko","ahupuaa":"Waimānalo","zone":"kula","zone2":null},{"name":"LT Center","date":"2026-09-15","grades":[9,10,11,12],"kumu":["Tammy","Jared"],"lat":21.30194021,"lng":-157.8509455,"moku":"Kona","ahupuaa":"Honolulu","zone":"kula","zone2":null},{"name":"Kualoa","date":"2025-05-01","grades":[9,10,11,12],"kumu":[],"lat":21.51886006,"lng":-157.8533947,"moku":"Koʻolaupoko","ahupuaa":"Hakipuʻu","zone":"kula","zone2":"mauka"},{"name":"Nation","date":"2026-04-24","grades":[9,10,11,12],"kumu":[],"lat":21.34168056,"lng":-157.7471526,"moku":"Koʻolaupoko","ahupuaa":"Waimānalo","zone":"mauka","zone2":null},{"name":"Scholar Systems","date":"2026-08-27","grades":[9,10,11,12],"kumu":["Tammy","Jared"],"lat":21.40816045,"lng":-157.8121796,"moku":"Koʻolaupoko","ahupuaa":"Kāneʻohe","zone":"kula","zone2":null},{"name":"Summer Summit","date":"2026-08-13","grades":[10,12],"kumu":[],"lat":21.29050519,"lng":-157.8396551,"moku":"Kona","ahupuaa":"Waikīkī","zone":"kula","zone2":null},{"name":"New Town & Country Ranch","date":"2026-09-29","grades":[11,12],"kumu":["Jared"],"lat":21.35640892,"lng":-157.7327691,"moku":"Koʻolaupoko","ahupuaa":"Waimānalo","zone":"kula","zone2":null},{"name":"Makaliʻi Metrics","date":"2026-10-22","grades":[],"kumu":[],"lat":21.294595,"lng":-157.8240639,"moku":"Kona","ahupuaa":"Waikīkī","zone":"kula","zone2":null},{"name":"GoFarm","date":"2026-11-18","grades":[9,12],"kumu":[],"lat":21.33575677,"lng":-157.7146222,"moku":"Koʻolaupoko","ahupuaa":"Waimānalo","zone":"kula","zone2":null},{"name":"Pūhā","date":"2026-11-18","grades":[10,12],"kumu":[],"lat":21.35637046,"lng":-157.7083899,"moku":"Koʻolaupoko","ahupuaa":"Waimānalo","zone":"makai","zone2":null},{"name":"iPad Training","date":"2026-11-18","grades":[],"kumu":[],"lat":21.40818080131872,"lng":-157.8122604,"moku":"Koʻolaupoko","ahupuaa":"Kāneʻohe","zone":"kula","zone2":null}];
+/* Ahupuaʻa sit within moku: each record's moku comes from its ahupuaʻa, so the two can never disagree.
+   The record's own moku is used only when its ahupuaʻa is blank or not in this list. */
+const AHU_MOKU={};
+[["Kona","Maunalua,Waiʻalae,Waikīkī,Honolulu,Kapālama,Kalihi,Moanalua"],
+ ["Koʻolaupoko","Waimānalo,Kailua,Kāneʻohe,Heʻeia,Kahaluʻu,Waiheʻe,Kaʻalaea,Waiāhole,Waikāne,Hakipuʻu,Kualoa"],
+ ["Koʻolauloa","Kaʻaʻawa,Kahana,Punaluʻu,Kaluanui,Hauʻula,Lāʻie,Lāʻiemaloʻo,Lāʻiewai,Mālaekahana,Kahuku"],
+ ["ʻEwa","Hālawa,ʻAiea,Kalauao,Waimalu,Waiawa,Mānana,Waiau,Waipiʻo,Waikele,Hōʻaeʻae,Honouliuli"],
+ ["Waiʻanae","Nānākuli,Lualualei,Waiʻanae,Mākaha,Keaʻau,Mākua"],
+ ["Waialua","Kawailoa,Paʻalaʻa,Kamananui,Mokulēʻia"]].forEach(([m,list])=>list.split(",").forEach(a=>AHU_MOKU[a]=m));
+DATA.forEach(d=>{if(!d.ahupuaa)return;const m=d.ahupuaa.split("/").map(s=>AHU_MOKU[s.trim()]).find(Boolean);if(m)d.moku=m});
+const NS="http://www.w3.org/2000/svg";
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MOKU=["Koʻolaupoko","Kona","Koʻolauloa","ʻEwa","Waiʻanae","Waialua"];
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* sh: -1 softer (rounder, gentler lobes) to 1 sharper (deeper lobes, tighter curves); 0 = as drawn */
+function blob(name,lobes,sh=0){
+  const r=rng(hash(name)),N=32,pts=[];
+  const k2=2+Math.floor(r()*2),a1=.04+r()*.06,a2=.06+r()*.14,p1=r()*6.28,p2=r()*6.28;
+  const sx=.8+r()*.32,sy=.8+r()*.32,tilt=r()*Math.PI,ct=Math.cos(tilt),st=Math.sin(tilt);
+  for(let i=0;i<N;i++){
+    const am=1+sh*(sh>0?.85:.65),a=i/N*Math.PI*2,rad=36*(1+am*(a1*Math.sin(lobes*a+p1)+a2*Math.sin(k2*a+p2)));
+    const x=Math.cos(a)*rad*sx,y=Math.sin(a)*rad*sy;pts.push([50+x*ct-y*st,50+x*st+y*ct]);
+  }
+  let d="";
+  for(let i=0;i<N;i++){
+    const p0=pts[(i-1+N)%N],p1=pts[i],p2=pts[(i+1)%N],p3=pts[(i+2)%N];
+    if(i===0)d+=`M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+    const f=(1-Math.max(0,sh)*.75)/6,c1=[p1[0]+(p2[0]-p0[0])*f,p1[1]+(p2[1]-p0[1])*f],c2=[p2[0]-(p3[0]-p1[0])*f,p2[1]-(p3[1]-p1[1])*f];
+    d+=`C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d+"Z";
+}
+function fmt(iso){if(!iso)return"No date";const[y,m,d]=iso.split("-").map(Number);return`${MONTHS[m-1]} ${d}, ${y}`}
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):"";
+const byDate=(a,b)=>(a.date||"9999").localeCompare(b.date||"9999");
+const stage=document.getElementById("stage"),cells=document.getElementById("cells"),tip=document.getElementById("tip");
+let mode="chrono",base=new Map();
+const ORDER=["fav","hard","re"],picks={fav:null,hard:null,re:null};
+/* Picks last only for this visit: every visit starts with no pua chosen (and any picks saved by older versions are cleared) */
+try{ORDER.forEach(k=>localStorage.removeItem("huakai-"+k))}catch(e){}
+ORDER.forEach(k=>{if(picks[k]&&!DATA.some(d=>d.name===picks[k]))picks[k]=null});
+let step="welcome";
+const TXT={
+  fav:{haw:"Hoʻomau",en:"Remember",q:"Which huakaʻi most helped you hoʻomau, expanding your understanding of the past?"},
+  hard:{haw:"Hoʻomoʻo",en:"Reflect",q:"Which huakaʻi most helped you hoʻomoʻo, understanding who you are as kanaka today?"},
+  re:{haw:"Poʻokela",en:"Reimagine",q:"Which huakaʻi most helped you poʻokela, expanding your understanding of the future?"}};
+const allPicked=()=>ORDER.every(k=>picks[k]);
+function setFav(name){
+  if(step==="intro"||step==="welcome"||step==="howto")return;
+  picks[step]=picks[step]===name?null:name;
+  markFav();
+}
+/* Moving into or between the three questions: the question text fades out, changes, then fades back in */
+let fadeT=null;
+function goStep(s){
+  const pr=document.getElementById("prompt"),go=()=>{const from=step;step=s;pat.hidden=true;document.getElementById("stats").hidden=true;tip.style.opacity=0;
+    /* leaving the instructions: pua start from the scattered welcome layout and glide into the current sort, as on screen 2 */
+    if(from==="howto"){document.body.classList.remove("howto");render()}else markFav()};
+  clearTimeout(fadeT);
+  if(s===step||!(ORDER.includes(s)||ORDER.includes(step))||matchMedia("(prefers-reduced-motion: reduce)").matches){pr.classList.remove("fade");go();return}
+  pr.classList.add("fade");fadeT=setTimeout(()=>{go();requestAnimationFrame(()=>pr.classList.remove("fade"))},250);
+}
+function markFav(){
+  if(typeof syncAuto==="function")syncAuto();
+  document.body.classList.toggle("howto",step==="howto");if(step!=="howto")demo.innerHTML="";else if(!demo.childElementCount){buildDemo();voro(stage.clientWidth,stage.clientHeight)}
+  nodes.forEach((n,d)=>{
+    n.classList.toggle("fav",d.name===picks.fav);n.classList.toggle("hard",d.name===picks.hard);n.classList.toggle("re",d.name===picks.re);
+    const glow=ORDER.filter(k=>picks[k]===d.name).map((k,i)=>`drop-shadow(0 0 ${3+i*3}px var(--tag-${k})) drop-shadow(0 0 ${14+i*8}px var(--tag-${k}))`);
+    n.querySelector("path").style.filter=glow.join(" ");
+    const tags=ORDER.filter(k=>picks[k]===d.name).map(k=>TXT[k].haw).join(", ");
+    n.setAttribute("aria-label",`${d.name}, ${detail(d)}${tags?", "+tags:""}`);
+  });
+  stage.classList.toggle("has-pick",ORDER.some(k=>picks[k]));
+  document.querySelectorAll("#picks button[data-step]").forEach((b,j)=>{
+    const s=b.dataset.step,t=b.querySelector(".t");b.setAttribute("aria-pressed",s===step);b.classList.toggle("done",!!picks[s]);t.innerHTML="";
+    const l=document.createElement("span");l.className="lbl";l.textContent=TXT[s].haw;
+    const v=document.createElement("span");v.className="val";v.textContent=picks[s]||"Not chosen yet";t.append(l,v);
+  });
+  const i=ORDER.indexOf(step),T=TXT[step],intro=step==="intro"||step==="welcome"||step==="howto";
+  const pr=document.getElementById("prompt"),back=document.getElementById("back"),next=document.getElementById("next");
+  stage.classList.toggle("intro",intro);document.getElementById("picks").hidden=intro;back.hidden=step==="welcome";back.disabled=false;
+  const how=step==="howto";pr.querySelector(".how").hidden=!how;
+  if(intro){pr.querySelector(".eyebrow").textContent="Welcome future ancestor";pr.querySelector(".q").textContent=step==="welcome"?"Each pua represents one huakaʻi from this semester.":how?"You'll choose 3 pua for your lei of huakaʻi.":"You can sort your pua in different ways.";next.disabled=false;next.textContent=how?"Let's go!":"Next";return}
+  pr.style.setProperty("--acc",`var(--tag-${step})`);
+  pr.querySelector(".eyebrow").textContent=`Nīnau ${i+1} of 3 · ${T.en}`;
+  const q=pr.querySelector(".q"),w=T.haw.toLowerCase(),[qa,qc]=T.q.split(w),em=document.createElement("em");em.textContent=w;q.textContent="";q.append(qa,em,qc);
+  back.disabled=false;next.disabled=!picks[step];
+  next.textContent="Next";
+}
+document.querySelectorAll("#picks button[data-step]").forEach(b=>b.addEventListener("click",()=>goStep(b.dataset.step)));
+document.getElementById("back").addEventListener("click",()=>{if(step==="intro"){step="welcome";tip.style.opacity=0;render();document.getElementById("beginLei").focus();return}const i=ORDER.indexOf(step);goStep(i>0?ORDER[i-1]:i===0?"howto":"intro")});
+document.getElementById("next").addEventListener("click",()=>{if(step==="intro"){goStep("howto");return}if(step==="howto"){goStep("fav");return}const i=ORDER.indexOf(step);if(!picks[step])return;if(i<2)goStep(ORDER[i+1]);else{const pr=document.getElementById("prompt");pr.classList.add("fade");setTimeout(()=>{showPattern();pr.classList.remove("fade")},250)}});
+const items=[...DATA].sort(byDate);
+/* Instructions screen: how to answer the three nīnau */
+(()=>{const how=document.querySelector("#prompt .how"),D={fav:"the past",hard:"who you are today",re:"the future"};
+  const p=document.createElement("p");p.textContent="To weave your lei of huakaʻi, you'll respond to three questions. For each question, choose one pua that best represents your response. Mākaukau?";
+  how.append(p)})();
+document.getElementById("beginLei").addEventListener("click",()=>{step="intro";tip.style.opacity=0;render();document.getElementById("next").focus()});
+
+function detail(d){
+  if(mode==="zone")return d.zone?(d.zone2?`${cap(d.zone)}, toward ${d.zone2}`:cap(d.zone)):"Zone not recorded";
+  if(mode==="geo")return d.ahupuaa?`${d.ahupuaa}, ${d.moku}`:d.moku?`${d.moku}, ahupuaʻa not recorded`:"Location not recorded";
+  return fmt(d.date);
+}
+/* Each pua gets its own slight shift of its zone's hue, saturation and lightness, so zones keep their color family with more variety */
+const rootCss=getComputedStyle(document.documentElement),zc=v=>rootCss.getPropertyValue("--"+v).trim();
+function jitter(hex,seed,z){const r=rng(seed),[R,G,B]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),mx=Math.max(R,G,B),mn=Math.min(R,G,B),l=(mx+mn)/2,d=mx-mn;
+  let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=(mx===R?((G-B)/d+6)%6:mx===G?(B-R)/d+2:(R-G)/d+4)*60}
+  const H=(h+(r()-.5)*({mauka:46,makai:42,kula:22}[z]||6)+360)%360,S=Math.min(1,Math.max(0,s+(r()-.5)*.18)),L=Math.min(.85,Math.max(.12,l+(r()-.5)*.14));
+  const C=(1-Math.abs(2*L-1))*S,X=C*(1-Math.abs((H/60)%2-1)),m=L-C/2,[a,b,c]=H<60?[C,X,0]:H<120?[X,C,0]:H<180?[0,C,X]:H<240?[0,X,C]:H<300?[X,0,C]:[C,0,X];
+  return"#"+[a,b,c].map(v=>Math.round(Math.min(1,Math.max(0,v+m))*255).toString(16).padStart(2,"0")).join("")}
+const nodes=new Map();
+items.forEach(d=>{
+  const svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("class","pua");svg.setAttribute("tabindex","0");svg.setAttribute("role","img");
+  const id="g"+hash(d.name),z1=d.zone||"none",z2=d.zone2,rr=rng(hash(d.name)+7);
+  const defs=document.createElementNS(NS,"defs"),g=document.createElementNS(NS,"linearGradient");
+  g.setAttribute("id",id);g.setAttribute("gradientTransform",`rotate(${(rr()*360).toFixed(0)} .5 .5)`);
+  const tint=(z,v)=>jitter(zc(v),hash(d.name+"|"+z),z);
+  const stops=z2?[[0,tint(z1,z1)],[.45,tint(z1,z1)],[1,tint(z2,z2)]]:[[0,tint(z1,z1)],[1,tint(z1,z1+"-d")]];
+  stops.forEach(([o,c])=>{const s=document.createElementNS(NS,"stop");s.setAttribute("offset",o);s.setAttribute("stop-color",c);g.appendChild(s)});
+  defs.appendChild(g);svg.appendChild(defs);
+  const p=document.createElementNS(NS,"path");p.setAttribute("d",blob(d.name,3+Math.max(1,d.grades.length)));p.setAttribute("fill",`url(#${id})`);svg.appendChild(p);
+  const o=document.createElementNS(NS,"ellipse");o.setAttribute("class","orbit");o.setAttribute("cx",50);o.setAttribute("cy",50);o.setAttribute("rx",52);o.setAttribute("ry",52);svg.appendChild(o);
+  const show=()=>{const b=svg.getBoundingClientRect();tip.textContent=d.name;if(step!=="welcome"){const s=document.createElement("span");s.textContent=detail(d);tip.append(s)}tip.style.left=(b.left+b.width/2)+"px";tip.style.top=b.top+"px";tip.style.opacity=1;if(d._cell)d._cell.classList.add("hot")};
+  const hide=()=>{tip.style.opacity=0;if(d._cell)d._cell.classList.remove("hot")};
+  svg.addEventListener("mouseenter",show);svg.addEventListener("mouseleave",hide);svg.addEventListener("focus",show);svg.addEventListener("blur",hide);
+  svg.addEventListener("touchstart",show,{passive:true});
+  svg.addEventListener("click",()=>setFav(d.name));
+  svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setFav(d.name)}});
+  svg.setAttribute("role","button");
+  stage.appendChild(svg);nodes.set(d,svg);
+});
+/* Instructions screen: three random pua fade in, left to right */
+const demo=document.createElement("div");demo.id="demo";stage.appendChild(demo);
+let lastDemo=[];
+function buildDemo(){
+  /* a fair shuffle, avoiding any pua shown on the previous visit when there are enough to choose from */
+  const fresh=items.filter(d=>!lastDemo.includes(d.name)),pool=[...(fresh.length>=3?fresh:items)];
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const pickN=pool.slice(0,3);lastDemo=pickN.map(d=>d.name);
+  pickN.forEach(d=>{
+    const s=nodes.get(d).cloneNode(true);["class","style","tabindex","role","aria-label"].forEach(a=>s.removeAttribute(a));s.setAttribute("aria-hidden","true");
+    s.querySelector("path").removeAttribute("style");const o=s.querySelector(".orbit");if(o)o.remove();demo.appendChild(s);
+  });
+}
+function place(d,cx,cy,s,rot=0,h=s){const n=nodes.get(d);n.style.left=(cx-s/2)+"px";n.style.top=(cy-h/2)+"px";n.style.width=s+"px";n.style.height=h+"px";n.style.transform=`rotate(${rot}deg)`}
+
+/* Chronological: one line, dock-style zoom on hover */
+function chrono(W,H){
+  const n=items.length,pad=40,s=Math.min(144,(W-pad*2)/(n+(n-1)*.15)),gap=s*.15,total=n*s+(n-1)*gap;
+  let x=(W-total)/2+s/2;
+  items.forEach(d=>{base.set(d,{cx:x,cy:H/2,s});place(d,x,H/2,s);x+=s+gap});
+}
+function dock(px,py){
+  const W=stage.clientWidth,H=stage.clientHeight,b0=base.get(items[0]),s=b0.s,gap=s*.15,n=items.length;
+  const near=Math.abs(py-H/2)<s*4;
+  /* the pua under the pointer in the resting row, as a smooth index that snaps toward whole pua */
+  const raw=Math.max(0,Math.min(n-1,(px-b0.cx)/(s+gap))),rf=raw-Math.floor(raw),ease=rf**4/(rf**4+(1-rf)**4);
+  let focus=Math.min(n-1,Math.floor(raw)+ease),ws,x;
+  const leftOf=i=>{let l=x;for(let k=0;k<i;k++)l+=ws[k]+gap;return l};
+  const lay=()=>{
+    ws=items.map((d,i)=>Math.min(H*.8,s*(near?1+4.28*Math.exp(-Math.pow((i-focus)/1.4,2)):1)));
+    const total=ws.reduce((a,v)=>a+v,0)+(n-1)*gap;
+    if(total<=W-80){x=(W-total)/2;return}
+    /* keep the magnified pua centred under the pointer, then nudge the row so that pua is fully on screen */
+    const fi=Math.floor(focus),fr=focus-fi;let c=0;for(let i=0;i<fi;i++)c+=ws[i]+gap;
+    c+=ws[fi]/2+fr*((ws[fi]+(ws[fi+1]||ws[fi]))/2+gap);x=px-c;
+    const bi=Math.round(focus),l=leftOf(bi);if(l<40)x+=40-l;const r=leftOf(bi)+ws[bi];if(r>W-40)x-=r-(W-40);
+  };
+  lay();
+  /* safeguard: the largest pua must be the one under the pointer */
+  if(near)for(let k=0;k<3;k++){let j=-1;for(let i=0;i<n;i++){const l=leftOf(i);if(px>=l&&px<=l+ws[i]){j=i;break}}
+    const big=ws.indexOf(Math.max(...ws));if(j<0||j===big)break;focus=j;lay()}
+  items.forEach((d,i)=>{const w=ws[i];place(d,x+w/2,H/2,w);x+=w+gap});
+}
+
+/* Welcome: every pua in its own invisible Voronoi cell, sizes varied, filling the frame */
+function voro(W,H){
+  const n=items.length,pad=8,x0=pad,y0=pad,w=Math.max(40,W-pad*2),h=Math.max(40,H-pad*2);
+  const S=items.map(d=>{const q=rng(hash(d.name)+21);return{x:x0+q()*w,y:y0+q()*h,f:.5+q()*.9}});
+  const base=Math.sqrt(w*h/n)/2,GX=Math.max(20,Math.min(150,Math.round(w/7))),GY=Math.max(12,Math.round(GX*h/w));
+  const pts=[];for(let j=0;j<GY;j++)for(let i=0;i<GX;i++)pts.push([x0+(i+.5)*w/GX,y0+(j+.5)*h/GY]);
+  const own=new Int16Array(pts.length);
+  /* weighted (power) cells, so some cells and their pua grow larger than others */
+  const assign=()=>pts.forEach((p,k)=>{let b=0,bd=Infinity;S.forEach((s,i)=>{const dx=p[0]-s.x,dy=p[1]-s.y,v=dx*dx+dy*dy-(s.f*base)**2;if(v<bd){bd=v;b=i}});own[k]=b});
+  for(let it=0;it<40;it++){
+    assign();const sx=new Float64Array(n),sy=new Float64Array(n),c=new Float64Array(n);
+    pts.forEach((p,k)=>{const i=own[k];sx[i]+=p[0];sy[i]+=p[1];c[i]++});
+    S.forEach((s,i)=>{if(c[i]){s.x=sx[i]/c[i];s.y=sy[i]/c[i]}else{s.f*=.8}});
+  }
+  assign();
+  /* the largest pua each cell holds: distance from its centre to the nearest point of another cell, or to the frame */
+  const rad=S.map(s=>Math.min(s.x-x0,x0+w-s.x,s.y-y0,y0+h-s.y));
+  pts.forEach((p,k)=>{const o=own[k];S.forEach((s,i)=>{if(i!==o){const d=Math.hypot(p[0]-s.x,p[1]-s.y);if(d<rad[i])rad[i]=d}})});
+  items.forEach((d,i)=>place(d,S[i].x,S[i].y,Math.max(8,rad[i]*2.15),(rng(hash(d.name)+11)()-.5)*60));
+}
+/* Ahupuaʻa zone: a bubble map, one bubble per zone from mauka to makai, pua packed inside, zone labels always on top */
+const zlabs=document.createElement("div");zlabs.id="zlabs";stage.appendChild(zlabs);
+const ZNAME={mauka:"Mauka",kula:"Kula",makai:"Makai",none:"Not recorded"};
+function packCircles(rs){
+  const P=[],g=1.5;
+  rs.forEach(r=>{
+    if(!P.length){P.push({x:0,y:0,r});return}
+    const cand=[];
+    P.forEach(a=>{for(let k=0;k<16;k++){const t=k/16*Math.PI*2;cand.push({x:a.x+(a.r+r+g)*Math.cos(t),y:a.y+(a.r+r+g)*Math.sin(t)})}});
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+      const a=P[i],b=P[j],ra=a.r+r+g,rb=b.r+r+g,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(!d||d>ra+rb||d<Math.abs(ra-rb))continue;
+      const l=(ra*ra-rb*rb+d*d)/(2*d),h=Math.sqrt(Math.max(0,ra*ra-l*l)),mx=a.x+dx*l/d,my=a.y+dy*l/d;
+      cand.push({x:mx-dy*h/d,y:my+dx*h/d},{x:mx+dy*h/d,y:my-dx*h/d});
+    }
+    let best=null,bd=Infinity;
+    cand.forEach(c=>{if(P.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<p.r+r+g-.01))return;const dd=Math.hypot(c.x,c.y);if(dd<bd){bd=dd;best=c}});
+    P.push({...(best||{x:Math.max(...P.map(p=>p.x+p.r))+r+g,y:0}),r});
+  });
+  const x0=Math.min(...P.map(p=>p.x-p.r)),x1=Math.max(...P.map(p=>p.x+p.r)),y0=Math.min(...P.map(p=>p.y-p.r)),y1=Math.max(...P.map(p=>p.y+p.r));
+  P.forEach(p=>{p.x-=(x0+x1)/2;p.y-=(y0+y1)/2});
+  return{P,R:Math.max(...P.map(p=>Math.hypot(p.x,p.y)+p.r))+3};
+}
+function zone(W,H){
+  cells.innerHTML="";zlabs.innerHTML="";
+  const wt=d=>.6+rng(hash(d.name)+3)()*1.1,LAB=40,GAP=32,pad=20;
+  const groups=["mauka","kula","makai",null].map(z=>({z,list:items.filter(d=>(d.zone||null)===z).sort((a,b)=>wt(b)-wt(a))})).filter(g=>g.list.length)
+    .map(g=>({...g,...packCircles(g.list.map(d=>Math.sqrt(wt(d))*10))}));
+  const n=groups.length,cols=Math.min(2,n),rows=Math.ceil(n/cols),M=Math.max(...groups.map(g=>2*g.R));
+  /* one row from mauka to makai, or a two-column grid on narrow screens: whichever lets the bubbles be larger */
+  const kRow=Math.min((W-pad*2-GAP*(n-1))/groups.reduce((a,g)=>a+2*g.R,0),(H-pad*2-LAB)/M);
+  const kGrid=Math.min((W-pad*2-GAP*(cols-1))/(cols*M),(H-pad*2-rows*LAB-GAP*(rows-1))/(rows*M));
+  const row=kRow>=kGrid,k=Math.max(0,row?kRow:kGrid);
+  let x=(W-(groups.reduce((a,g)=>a+2*g.R*k,0)+GAP*(n-1)))/2;
+  groups.forEach((G,i)=>{
+    const R=G.R*k,key=G.z||"none";let cx,cy;
+    if(row){cx=x+R;cy=H/2+LAB/2;x+=2*R+GAP}
+    else{const r=Math.floor(i/cols),inRow=Math.min(cols,n-r*cols),c=i%cols,cw=(W-pad*2)/cols,ch=(H-pad*2)/rows;cx=W/2+(c-(inRow-1)/2)*cw;cy=pad+ch*(r+.5)+LAB/2}
+    const b=document.createElement("div");b.className="zbub";b.style.setProperty("--zc",`var(--${key})`);
+    Object.assign(b.style,{left:(cx-R)+"px",top:(cy-R)+"px",width:2*R+"px",height:2*R+"px"});cells.appendChild(b);
+    const l=document.createElement("div");l.className="zlab";l.style.setProperty("--zc",`var(--${key})`);l.style.left=cx+"px";l.style.top=(cy-R-8)+"px";
+    const t=document.createElement("span"),c=document.createElement("b");t.textContent=ZNAME[key];c.textContent=G.list.length;l.append(document.createElement("i"),t,c);zlabs.appendChild(l);
+    const hw=l.offsetWidth/2+4;l.style.left=Math.max(hw,Math.min(W-hw,cx))+"px";
+    G.list.forEach((d,j)=>{const p=G.P[j],rr=rng(hash(d.name)+11);place(d,cx+p.x*k,cy+p.y*k,p.r*k*2.2,(rr()-.5)*60)});
+  });
+}
+
+/* Moku and ahupuaʻa: treemap */
+function squarify(vals,x,y,w,h){
+  const total=vals.reduce((a,v)=>a+v.v,0),sc=w*h/total,q=vals.map(v=>({...v,a:v.v*sc})).sort((a,b)=>b.a-a.a),out=[];
+  const worst=(row,s)=>{const sum=row.reduce((a,r)=>a+r.a,0),mx=Math.max(...row.map(r=>r.a)),mn=Math.min(...row.map(r=>r.a));return Math.max(s*s*mx/(sum*sum),sum*sum/(s*s*mn))};
+  const lay=row=>{const sum=row.reduce((a,r)=>a+r.a,0);
+    if(w>=h){const cw=sum/h;let yy=y;row.forEach(r=>{const rh=r.a/cw;out.push({...r,x,y:yy,w:cw,h:rh});yy+=rh});x+=cw;w-=cw}
+    else{const rh=sum/w;let xx=x;row.forEach(r=>{const cw=r.a/rh;out.push({...r,x:xx,y,w:cw,h:rh});xx+=cw});y+=rh;h-=rh}};
+  let row=[];
+  q.forEach(it=>{const s=Math.min(w,h);if(!row.length||worst([...row,it],s)<=worst(row,s))row.push(it);else{lay(row);row=[it]}});
+  if(row.length)lay(row);
+  return out;
+}
+function geo(W,H){
+  cells.innerHTML="";
+  const pad=20,mk=[...new Set([...MOKU,...items.map(d=>d.moku||null)])].sort((a,b)=>(a===null)-(b===null)).map(m=>({m,list:items.filter(d=>(d.moku||null)===m)})).filter(o=>o.list.length).map(o=>({...o,v:o.list.length}));
+  squarify(mk,pad,pad,W-pad*2,H-pad*2).forEach(M=>{
+    const g=4,mx=M.x+g,my=M.y+g,mw=M.w-g*2,mh=M.h-g*2;
+    const mdiv=document.createElement("div");mdiv.className="moku";Object.assign(mdiv.style,{left:mx+"px",top:my+"px",width:mw+"px",height:mh+"px"});cells.appendChild(mdiv);
+    const ml=document.createElement("div");ml.className="mlab";ml.textContent=M.m||"Location not recorded";mdiv.appendChild(ml);
+    const by=new Map();M.list.forEach(d=>{const k=d.ahupuaa||"";if(!by.has(k))by.set(k,[]);by.get(k).push(d)});
+    squarify([...by].map(([k,l])=>({k,l,v:l.length})),mx+6,my+30,mw-12,Math.max(12,mh-36)).forEach(A=>{
+      const cx=A.x+3,cy=A.y+3,cw=A.w-6,ch=A.h-6;
+      const c=document.createElement("div");c.className="cell";Object.assign(c.style,{left:cx+"px",top:cy+"px",width:cw+"px",height:ch+"px"});
+      const lab=document.createElement("div");lab.className="lab";lab.textContent=A.k||(M.m?"Ahupuaʻa not recorded":"");c.appendChild(lab);cells.appendChild(c);
+      squarify(A.l.map(d=>({d,v:1})),cx+8,cy+30,cw-16,Math.max(12,ch-38)).forEach(p=>{
+        p.d._cell=c;let w=p.w*1.02,h=p.h*1.02;w=Math.min(w,h*1.8);h=Math.min(h,w*1.8);
+        place(p.d,p.x+p.w/2,p.y+p.h/2,w,0,h);
+      });
+    });
+  });
+}
+
+function render(){
+  const welcome=step==="welcome",m=welcome?"voro":mode;
+  document.body.classList.toggle("welcome",welcome);
+  const W=stage.clientWidth,H=stage.clientHeight;
+  stage.className=m;cells.classList.toggle("on",m==="geo"||m==="zone");zlabs.classList.toggle("on",m==="zone");
+  items.forEach(d=>{if(m!=="geo")d._cell=null});
+  if(m==="voro")voro(W,H);else if(m==="chrono")chrono(W,H);else if(m==="zone")zone(W,H);else geo(W,H);
+  markFav();
+}
+stage.addEventListener("pointermove",e=>{if(mode!=="chrono"||step==="welcome")return;const b=stage.getBoundingClientRect();stage.classList.add("dock");dock(e.clientX-b.left,e.clientY-b.top)});
+stage.addEventListener("pointerleave",()=>{if(mode!=="chrono"||step==="welcome")return;stage.classList.remove("dock");chrono(stage.clientWidth,stage.clientHeight)});
+/* On screen 2 the sort cycles on its own until the viewer picks a sort tab themselves */
+let autoSort=null,autoStopped=false;
+function setMode(m){mode=m;tip.style.opacity=0;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===m));render()}
+function syncAuto(){
+  const on=step==="intro"&&!autoStopped;
+  if(on&&!autoSort)autoSort=setInterval(()=>{const M=["chrono","zone","geo"];setMode(M[(M.indexOf(mode)+1)%M.length])},3500);
+  if(!on&&autoSort){clearInterval(autoSort);autoSort=null}
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{autoStopped=true;syncAuto();setMode(b.dataset.mode)}));
+/* Pattern screen: the three picks as a core cluster repeated around a circle */
+const pat=document.getElementById("pattern"),patSvg=document.getElementById("patSvg");
+const TAGC={fav:"#FF2BD1",hard:"#FF6A1F",re:"#A066FF"};
+const CTL={shp:v=>v===0?"As drawn":v>0?`Sharper ${v}%`:`Softer ${-v}%`,ovIn:v=>v+"%",rotIn:v=>v+"°",ovOut:v=>v+"%",scl:v=>v+"%",rot:v=>v+"\u00B0",tw:v=>v+"\u00B0",opR:v=>v+"%",gDist:v=>v+" px",gOp:v=>v+"%",gVib:v=>v+"%"};
+delete CTL.rot;
+function vivid(hex,v){
+  const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),g=c[0]*.3+c[1]*.59+c[2]*.11,s=v*2;
+  return"#"+c.map(x=>Math.max(0,Math.min(255,Math.round(g+(x-g)*s))).toString(16).padStart(2,"0")).join("");
+}
+function drawPattern(){
+  const val=id=>+document.getElementById(id).value;
+  Object.keys(CTL).forEach(id=>document.getElementById(id+"V").textContent=CTL[id](val(id)));
+  const ovIn=val("ovIn")/100,ovOut=val("ovOut")/100,scl=val("scl")/100,rot=0,tw=val("tw")*Math.PI/180,rotIn=val("rotIn")*Math.PI/180,opR=val("opR")/100;
+  const OPS=[1,1-opR*.5,1-opR];
+  const lg=document.getElementById("legend");lg.innerHTML="";
+  ORDER.forEach(k=>{const row=document.createElement("div"),i=document.createElement("i"),s=document.createElement("span"),b=document.createElement("b"),ch=document.createElement("button");
+    i.style.background=TAGC[k];i.style.boxShadow=`0 0 8px ${TAGC[k]}`;s.textContent=`${TXT[k].haw} · ${TXT[k].en}`;b.textContent=picks[k];
+    row.append(i,s,b);lg.appendChild(row)});
+  [...lg.children].forEach(r=>{r.querySelector("i").style.gridRow="1 / span 2"});
+  const c=500,R=300,b=120,SCALE=[.5,0,-.45];
+  const gDist=val("gDist"),gOp=val("gOp")/100,gVib=val("gVib")/100,stack=1+Math.round(gVib*2);
+  let defs="";
+  ORDER.forEach(k=>{
+    const d=items.find(x=>x.name===picks[k]),p=nodes.get(d).querySelector("path");
+    defs+=`<symbol id="sym-${k}" viewBox="0 0 100 100" overflow="visible"><path d="${blob(d.name,3+Math.max(1,d.grades.length),val("shp")/100)}" fill="${p.getAttribute("fill")}"/></symbol>`;
+    defs+=`<filter id="glow-${k}" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur in="SourceAlpha" stdDeviation="${gDist}" result="b"/><feFlood flood-color="${vivid(TAGC[k],gVib)}" flood-opacity="${gOp}"/><feComposite in2="b" operator="in" result="g"/><feMerge>${'<feMergeNode in="g"/>'.repeat(gDist>0?stack:0)}<feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  });
+  const sizes=SCALE.map(f=>b*(1+scl*f));
+  const rc=b*.62*(1-ovIn);
+  const slots=[[0,rc],[-rc*.87,-rc*.5],[rc*.87,-rc*.5]];
+  const foot=rc*1.74+sizes[0];
+  const N=Math.max(3,Math.min(72,Math.round(2*Math.PI*R/(foot*(1-ovOut)))));
+  let body="";
+  for(let i=0;i<N;i++){
+    const th=i/N*Math.PI*2-Math.PI/2+rot,cx=c+R*Math.cos(th),cy=c+R*Math.sin(th);
+    const n=[Math.cos(th),Math.sin(th)],t=[-Math.sin(th),Math.cos(th)];
+    const sp=rotIn+i*tw,cs=Math.cos(sp),sn=Math.sin(sp);
+    ORDER.forEach((k,j)=>{
+      const u=slots[j][0]*cs-slots[j][1]*sn,v=slots[j][0]*sn+slots[j][1]*cs;
+      const x=cx+u*t[0]+v*n[0],y=cy+u*t[1]+v*n[1],s=sizes[j];
+      const tilt=rng(hash(picks[k])+5)()*360,a=((th+sp)*180/Math.PI+tilt).toFixed(1);
+      body+=`<use data-k="${k}" href="#sym-${k}" x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})" opacity="${OPS[j].toFixed(2)}" filter="url(#glow-${k})"/>`;
+    });
+  }
+  patSvg.innerHTML=`<defs>${defs}</defs>${body}`;
+}
+function showPattern(){if(!ORDER.every(k=>picks[k]))return;tip.style.opacity=0;pat.classList.remove("enter");pat.hidden=false;drawPattern();void pat.offsetWidth;pat.classList.add("enter");document.getElementById("ovIn").focus()}
+Object.keys(CTL).forEach(id=>document.getElementById(id).addEventListener("input",drawPattern));
+document.getElementById("randomize").addEventListener("click",()=>{
+  Object.keys(CTL).forEach(id=>{const el=document.getElementById(id),lo=+el.min,hi=+el.max;el.value=Math.round(lo+Math.random()*(hi-lo))});
+  drawPattern();
+});
+function patTip(e){
+  const u=e.target.closest&&e.target.closest("use[data-k]");
+  if(!u){tip.style.opacity=0;return}
+  const k=u.dataset.k;tip.textContent=picks[k];
+  const s=document.createElement("span");s.className="cat";const dot=document.createElement("i");dot.style.background=TAGC[k];dot.style.boxShadow=`0 0 6px ${TAGC[k]}`;
+  s.append(dot,TXT[k].haw);tip.append(s);
+  tip.style.left=e.clientX+"px";tip.style.top=e.clientY+"px";tip.style.opacity=1;
+}
+patSvg.addEventListener("pointermove",patTip);
+patSvg.addEventListener("pointerdown",patTip);
+patSvg.addEventListener("pointerleave",()=>tip.style.opacity=0);
+document.getElementById("backPua").addEventListener("click",()=>{pat.hidden=true;tip.style.opacity=0;document.getElementById("next").focus()});
+
+/* Analytics: what the finished lei holds */
+const stats=document.getElementById("stats");
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function txt(a,b){const t=el("div","txt");t.append(el("span","nm",a));if(b)t.append(el("span","sub",b));return t}
+const place2=d=>d.ahupuaa?`${d.ahupuaa}, ${d.moku}`:d.moku?`${d.moku}, ahupuaʻa not recorded`:"Location not recorded";
+/* Tapping a ribbon opens a small card about that choice's huakaʻi */
+const ribPop=document.getElementById("ribPop");
+function closeRib(){ribPop.hidden=true}
+function openRib(k,x,y){
+  const d=items.find(o=>o.name===picks[k]);if(!d)return;ribPop.innerHTML="";
+  const head=el("div","rp-h"),close=el("button","rp-x","×");close.type="button";close.setAttribute("aria-label","Close");close.addEventListener("click",closeRib);
+  head.append(el("span","mk "+{fav:"f",hard:"h",re:"r"}[k]),el("span",null,`${TXT[k].haw} · ${TXT[k].en}`),close);
+  const svg=document.createElementNS(NS,"svg"),p=nodes.get(d).querySelector("path").cloneNode();svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("class","rp-pua");svg.setAttribute("aria-hidden","true");p.removeAttribute("style");svg.appendChild(p);
+  const top=el("div","rp-top");top.append(svg,el("div","rp-t",d.name));
+  const dl=el("dl"),add=(a,b)=>{if(b)dl.append(el("dt",null,a),el("dd",null,b))};
+  add("Date",fmt(d.date));add("Place",place2(d));add("Zone",d.zone?(d.zone2?`${cap(d.zone)}, toward ${d.zone2}`:cap(d.zone)):"Not recorded");
+  add("Grades",d.grades.join(", "));add("Kumu",d.kumu.join(", "));
+  const also=ORDER.filter(o=>o!==k&&picks[o]===d.name).map(o=>TXT[o].haw);add("Also chosen for",also.join(", "));
+  ribPop.append(head,top,dl);ribPop.hidden=false;
+  const w=ribPop.offsetWidth,h=ribPop.offsetHeight;ribPop.style.left=Math.max(12,Math.min(innerWidth-w-12,x+12))+"px";ribPop.style.top=Math.max(12,Math.min(innerHeight-h-12,y+12))+"px";close.focus();
+}
+document.addEventListener("click",e=>{if(!ribPop.hidden&&!ribPop.contains(e.target))closeRib()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeRib()});
+document.getElementById("stats").addEventListener("scroll",closeRib);
+function showStats(){
+  if(!allPicked())return;
+  const picked=ORDER.map(k=>({k,d:items.find(x=>x.name===picks[k])}));
+  const uniq=[...new Map(picked.map(p=>[p.d.name,p.d])).values()].sort(byDate);
+  /* By question */
+  const Q=document.getElementById("stQ");Q.innerHTML="";
+  picked.forEach(({k,d})=>{const r=el("div","row"),dot=document.createElementNS(NS,"svg"),pp=nodes.get(d).querySelector("path").cloneNode();
+    dot.setAttribute("viewBox","0 0 100 100");dot.setAttribute("class","mini");dot.setAttribute("aria-hidden","true");pp.style.filter=`drop-shadow(0 0 3px var(--tag-${k})) drop-shadow(0 0 10px var(--tag-${k}))`;dot.appendChild(pp);
+    const t=el("div","txt"),h=el("span","qh",TXT[k].haw);h.append(el("small",null,`(${TXT[k].en})`));t.append(h,el("span","qv",d.name));r.append(dot,t);Q.appendChild(r)});
+  /* Zones: each choice counts once; a huakaʻi spanning two zones counts half for each */
+  const keys=["mauka","kula","makai","none"],ZL={mauka:"Mauka",kula:"Kula",makai:"Makai",none:"Not recorded"},Zc={mauka:0,kula:0,makai:0,none:0};
+  picked.forEach(({d})=>{if(!d.zone)Zc.none+=1;else if(d.zone2){Zc[d.zone]+=.5;Zc[d.zone2]+=.5}else Zc[d.zone]+=1});
+  const raw=keys.map(k=>Zc[k]/picked.length*100),pc=raw.map(Math.floor);let rem=100-pc.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-pc[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(rem>0){pc[i]++;rem--}});
+  const Zd=document.getElementById("stZ");Zd.innerHTML="";const bar=el("div","bar");Zd.appendChild(bar);
+  keys.forEach((k,i)=>{if(!Zc[k]&&k==="none")return;if(Zc[k]){const seg=el("span");seg.style.flex=raw[i];seg.style.background=`var(--${k})`;bar.appendChild(seg)}
+    const r=el("div","row"),sw=el("span","sw");sw.style.background=`var(--${k})`;r.append(sw,el("span","nm",ZL[k]),el("span","pct",pc[i]+"%"));if(!Zc[k])r.style.opacity=.5;Zd.appendChild(r)});
+  if(picked.some(({d})=>d.zone2))Zd.appendChild(el("p","note","Huakaʻi that span two zones count half for each."));
+  /* Unique huakaʻi */
+  const H=document.getElementById("stH");H.innerHTML="";
+  uniq.forEach(d=>{const r=el("div","row"),svg=document.createElementNS(NS,"svg"),p=nodes.get(d).querySelector("path").cloneNode();
+    svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("class","mini");svg.setAttribute("aria-hidden","true");p.removeAttribute("style");svg.appendChild(p);
+    r.append(svg,txt(d.name,`${fmt(d.date)} · ${place2(d)}`));H.appendChild(r)});
+  /* Moku and ahupuaʻa */
+  /* Radial bar chart: one ring per ahupuaʻa, length = share of the three choices, shade = moku */
+  const M=document.getElementById("stM");M.innerHTML="";const by=new Map();
+  const A=new Map();picked.forEach(({d})=>{const key=d.ahupuaa?d.ahupuaa+"|"+d.moku:"|";if(!A.has(key))A.set(key,{a:d.ahupuaa,m:d.moku||null,n:0});A.get(key).n++});
+  const rows=[...A.values()].sort((x,y)=>y.n-x.n||(x.a||"~").localeCompare(y.a||"~"));
+  const rr=rows.map(o=>o.n/picked.length*100),rp=rr.map(Math.floor);let rl=100-rp.reduce((a,b)=>a+b,0);
+  rr.map((v,i)=>[v-rp[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(rl>0){rp[i]++;rl--}});
+  const mok=[...new Set(rows.map(o=>o.m))],MC=["#EDEDED","#9A9A9A","#5E5E5E","#3E3E3E"],mc=m=>MC[mok.indexOf(m)%MC.length];
+  const esc=s=>s.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  const S=280,c0=S/2,R0=118,SW=14,STEP=24,FULL=1.5*Math.PI;
+  const pt=(r,a)=>`${(c0+r*Math.sin(a)).toFixed(1)} ${(c0-r*Math.cos(a)).toFixed(1)}`;
+  const arc=(r,a)=>`M${pt(r,0)}A${r} ${r} 0 ${a>Math.PI?1:0} 1 ${pt(r,a)}`;
+  let g="";
+  /* Two donuts: moku and ahupuaʻa, each as a share of the three choices */
+  const lr=v=>{const t=v.reduce((a,b)=>a+b,0),raw=v.map(x=>x/t*100),p=raw.map(Math.floor);let l=100-p.reduce((a,b)=>a+b,0);raw.map((x,i)=>[x-p[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(l>0){p[i]++;l--}});return p};
+  const MG=new Map();rows.forEach(o=>{if(!MG.has(o.m))MG.set(o.m,[]);MG.get(o.m).push(o)});
+  const mg=[...MG].map(([m,l])=>({m,l,n:l.reduce((a,o)=>a+o.n,0)})).sort((x,y)=>y.n-x.n||(x.m||"~").localeCompare(y.m||"~"));
+  const tot=picked.length,TAU=Math.PI*2;
+  const sec=(r0,r1,a0,a1)=>{if(a1-a0>TAU-1e-6){const ring=r=>`M${c0-r} ${c0}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;return ring(r1)+(r0?ring(r0):"")}
+    const L=a1-a0>Math.PI?1:0;return`M${pt(r1,a0)}A${r1} ${r1} 0 ${L} 1 ${pt(r1,a1)}`+(r0?`L${pt(r0,a1)}A${r0} ${r0} 0 ${L} 0 ${pt(r0,a0)}`:`L${c0} ${c0}`)+"Z"};
+  const MOKC=["#5FE3EC","#1FAFC0","#13707C","#A9F2F6"],AHUC=["#D6F25C","#A2C727","#6C8914","#EDFBB0"];
+  function donut(title,list,cols,unit){
+    const p=lr(list.map(o=>o.n)),box=el("div","donut");box.append(el("h3",null,title));
+    let dg="",ang=0;
+    list.forEach((o,i)=>{const a1=ang+TAU*o.n/tot;dg+=`<path d="${sec(76,124,ang,a1)}" fill="${cols[i%cols.length]}" fill-rule="evenodd" stroke="#000" stroke-width="3"><title>${esc(o.label+" "+p[i]+"%")}</title></path>`;ang=a1});
+    const cnt=list.filter(o=>!o.none).length;
+    dg+=`<text x="${c0}" y="${c0+6}" text-anchor="middle" font-size="38" fill="#EDEDED" font-family="Noto Sans, sans-serif">${cnt}</text><text x="${c0}" y="${c0+30}" text-anchor="middle" font-size="13" fill="#8A8A8A" font-family="Noto Sans, sans-serif">${esc(unit)}</text>`;
+    const w=document.createElement("div");w.innerHTML=`<svg class="radial" viewBox="0 0 ${S} ${S}" role="img" aria-label="${esc(title+": "+list.map((o,i)=>o.label+" "+p[i]+"%").join(", "))}">${dg}</svg>`;box.append(w.firstChild);
+    list.forEach((o,i)=>{const r=el("div","row"),sw=el("span","sw");sw.style.background=cols[i%cols.length];r.append(sw,txt(o.label,o.sub),el("span","pct",p[i]+"%"));box.appendChild(r)});
+    M.appendChild(box);
+  }
+  donut("Moku",mg.map(o=>({n:o.n,label:o.m||"Location not recorded",none:!o.m})),MOKC,"moku");
+  donut("Ahupuaʻa",rows.map(o=>({n:o.n,label:o.a||"Location not recorded",sub:"",none:!o.a})),AHUC,"ahupuaʻa");
+  /* Connections: each choice flows from its question, through its ahupuaʻa zone, to its place (place bars shaded by moku) */
+  const F=document.getElementById("stF");F.innerHTML="";
+  const mIdx=m=>{const i=mg.findIndex(o=>o.m===m);return i<0?99:i};
+  const segs=[];
+  picked.forEach(({k,d},qi)=>{const pk=d.ahupuaa?d.ahupuaa+"|"+d.moku:"|";
+    (d.zone?(d.zone2?[[d.zone,.5],[d.zone2,.5]]:[[d.zone,1]]):[["none",1]]).forEach(([z,w])=>segs.push({k,qi,d,z,zi:keys.indexOf(z),pk,w}))});
+  const pl=[];
+  segs.forEach(s=>{let o=pl.find(p=>p.key===s.pk);if(!o){o={key:s.pk,a:s.d.ahupuaa,m:s.d.moku||null,v:0,zs:0};pl.push(o)}o.v+=s.w;o.zs+=s.zi*s.w});
+  pl.sort((x,y)=>mIdx(x.m)-mIdx(y.m)||x.zs/x.v-y.zs/y.v);
+  segs.forEach(s=>s.pi=pl.findIndex(p=>p.key===s.pk));
+  const ql=picked.map(({k})=>({id:k,v:1}));
+  const zl=keys.filter(z=>segs.some(s=>s.z===z)).map(z=>({id:z,v:segs.filter(s=>s.z===z).reduce((a,s)=>a+s.w,0)}));
+  const hl=[];segs.forEach(s=>{let o=hl.find(h=>h.name===s.d.name);if(!o){o={name:s.d.name,d:s.d,v:0,pi:s.pi,qi:s.qi};hl.push(o)}o.v+=s.w});
+  hl.sort((a,b)=>a.pi-b.pi||a.qi-b.qi);segs.forEach(s=>s.hi=hl.findIndex(h=>h.name===s.d.name));
+  const FW=1000,U=64,GAP=22,TOP=44,NW=12,X=[150,380,610,790];
+  const FH=TOP+3*U+GAP*(Math.max(ql.length,zl.length,pl.length,hl.length)-1)+12;
+  const col=list=>{const t=list.reduce((a,o)=>a+o.v*U,0)+GAP*(list.length-1);let y=TOP+(FH-TOP-12-t)/2;list.forEach(o=>{o.y=y;o.h=o.v*U;o.i=0;o.o=0;y+=o.h+GAP})};
+  col(ql);col(zl);col(pl);col(hl);
+  const zn=s=>zl.find(o=>o.id===s.z);
+  const slot=(cmp,fn)=>[...segs].sort(cmp).forEach(fn);
+  slot((a,b)=>a.qi-b.qi||a.zi-b.zi||a.pi-b.pi,s=>{const n=ql[s.qi];s.y0=n.y+n.o;n.o+=s.w*U});
+  slot((a,b)=>a.zi-b.zi||a.qi-b.qi||a.pi-b.pi,s=>{const n=zn(s);s.y1=n.y+n.i;n.i+=s.w*U});
+  slot((a,b)=>a.zi-b.zi||a.pi-b.pi||a.qi-b.qi,s=>{const n=zn(s);s.y2=n.y+n.o;n.o+=s.w*U});
+  slot((a,b)=>a.pi-b.pi||a.zi-b.zi||a.qi-b.qi,s=>{const n=pl[s.pi];s.y3=n.y+n.i;n.i+=s.w*U});
+  slot((a,b)=>a.pi-b.pi||a.hi-b.hi||a.zi-b.zi||a.qi-b.qi,s=>{const n=pl[s.pi];s.y4=n.y+n.o;n.o+=s.w*U});
+  slot((a,b)=>a.hi-b.hi||a.zi-b.zi||a.qi-b.qi,s=>{const n=hl[s.hi];s.y5=n.y+n.i;n.i+=s.w*U});
+  const f1=v=>v.toFixed(1);
+  const rib=(x1,ya,x2,yb,h)=>{const xm=(x1+x2)/2;return`M${x1} ${f1(ya)}C${xm} ${f1(ya)} ${xm} ${f1(yb)} ${x2} ${f1(yb)}L${x2} ${f1(yb+h)}C${xm} ${f1(yb+h)} ${xm} ${f1(ya+h)} ${x1} ${f1(ya+h)}Z`};
+  const T=(x,y,s,o)=>`<text x="${x}" y="${f1(y)}" ${o}>${esc(s)}</text>`;
+  let f="";
+  ["Question","Ahupuaʻa zone","Place","Huakaʻi"].forEach((h,i)=>f+=T(X[i]+NW/2,18,h.toUpperCase(),'text-anchor="middle" font-size="12" letter-spacing="1" fill="#8A8A8A"'));
+  segs.forEach(s=>{const h=s.w*U,lab=`${TXT[s.k].haw}: ${s.d.name} · ${ZL[s.z]} · ${place2(s.d)}`;
+    [[X[0]+NW,s.y0,X[1],s.y1],[X[1]+NW,s.y2,X[2],s.y3],[X[2]+NW,s.y4,X[3],s.y5]].forEach(([a,b,c,e])=>f+=`<path class="rb" data-q="${s.k}" d="${rib(a,b,c,e,h)}" fill="${TAGC[s.k]}"><title>${esc(lab)}</title></path>`)});
+  ql.forEach(o=>{f+=`<rect data-q="${o.id}" x="${X[0]}" y="${f1(o.y)}" width="${NW}" height="${f1(o.h)}" rx="3" fill="${TAGC[o.id]}"/>`+T(X[0]-14,o.y+o.h/2-2,TXT[o.id].haw,'text-anchor="end" font-size="16" fill="#EDEDED"')+T(X[0]-14,o.y+o.h/2+16,TXT[o.id].en,'text-anchor="end" font-size="13" fill="#8A8A8A"')});
+  zl.forEach(o=>{f+=`<rect x="${X[1]}" y="${f1(o.y)}" width="${NW}" height="${f1(o.h)}" rx="3" fill="var(--${o.id})"/>`+T(X[1]+NW+8,o.y+o.h/2+5,ZL[o.id],'font-size="15" fill="#EDEDED" stroke="#000" stroke-width="4" paint-order="stroke"')});
+  pl.forEach(o=>{f+=`<rect x="${X[2]}" y="${f1(o.y)}" width="${NW}" height="${f1(o.h)}" rx="3" fill="${MOKC[mIdx(o.m)%MOKC.length]}"/>`+T(X[2]+NW+10,o.y+o.h/2-2,o.a||"Location not recorded",'font-size="15" fill="#EDEDED" stroke="#000" stroke-width="4" paint-order="stroke"')+(o.m?T(X[2]+NW+10,o.y+o.h/2+16,o.m,'font-size="13" fill="#8A8A8A" stroke="#000" stroke-width="4" paint-order="stroke"'):"")});
+  hl.forEach(o=>{const nm=o.name.length>26?o.name.slice(0,25)+"…":o.name;f+=`<rect x="${X[3]}" y="${f1(o.y)}" width="${NW}" height="${f1(o.h)}" rx="3" fill="var(--${o.d.zone||"none"})"><title>${esc(o.name)}</title></rect>`+T(X[3]+NW+10,o.y+o.h/2-2,nm,'font-size="15" fill="#EDEDED"')+T(X[3]+NW+10,o.y+o.h/2+16,fmt(o.d.date),'font-size="13" fill="#8A8A8A"')});
+  const aria="Your pilina with ʻāina. "+picked.map(({k,d})=>`${TXT[k].haw}: ${d.name}, ${d.zone?(d.zone2?d.zone+" and "+d.zone2:d.zone):"zone not recorded"}, ${place2(d)}`).join(". ");
+  F.innerHTML=`<svg class="flow" viewBox="0 0 ${FW} ${FH}" role="img" aria-label="${esc(aria)}">${f}</svg>`;
+  const fs=F.firstChild;
+  fs.addEventListener("pointerover",e=>{const q=e.target.dataset&&e.target.dataset.q;fs.classList.toggle("hl",!!q);fs.querySelectorAll(".rb").forEach(p=>p.classList.toggle("on",p.dataset.q===q))});
+  fs.addEventListener("pointerleave",()=>fs.classList.remove("hl"));
+  fs.addEventListener("click",e=>{const q=e.target.dataset&&e.target.dataset.q;if(!q)return;e.stopPropagation();openRib(q,e.clientX,e.clientY)});
+  document.getElementById("stFSplit").hidden=!picked.some(({d})=>d.zone2);
+  document.getElementById("stLei").src=svgURL(leiSVG(false));
+  tip.style.opacity=0;stats.classList.remove("enter");stats.hidden=false;void stats.offsetWidth;stats.classList.add("enter");stats.scrollTop=0;document.getElementById("stBack").focus({preventScroll:true});
+}
+/* Lei as a standalone image: copy its gradients in with real colors so it renders outside the page */
+function leiSVG(bg){
+  const css=getComputedStyle(document.documentElement),res=s=>s.replace(/var\(--([\w-]+)\)/g,(m,v)=>css.getPropertyValue("--"+v).trim());
+  let grads="";const seen=new Set();
+  ORDER.forEach(k=>{const p=nodes.get(items.find(x=>x.name===picks[k])).querySelector("path"),id=(p.getAttribute("fill")||"").slice(5,-1),g=document.getElementById(id);if(g&&!seen.has(id)){seen.add(id);grads+=res(g.outerHTML)}});
+  const inner=patSvg.innerHTML.replace("<defs>","<defs>"+grads);
+  return`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000" width="1000" height="1000">${bg?'<rect width="1000" height="1000" fill="#000"/>':""}${inner}</svg>`;
+}
+const svgURL=s=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+async function leiPNG(){
+  const img=new Image();img.src=svgURL(leiSVG(true));await img.decode();
+  const cv=document.createElement("canvas");cv.width=cv.height=2000;const x=cv.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,2000,2000);x.drawImage(img,0,0,2000,2000);
+  return new Promise(r=>cv.toBlob(r,"image/png"));
+}
+/* Save analytics as PDF: draw each card onto letter-size pages, then wrap the pages in a small PDF file */
+const PW=1224,PH=1584,PM=84,CW=PW-PM*2,FONT='"Noto Sans","Helvetica Neue",Arial,sans-serif';
+const resVars=()=>{const css=getComputedStyle(document.documentElement);return s=>s.replace(/var\(--([\w-]+)\)/g,(m,v)=>css.getPropertyValue("--"+v).trim())};
+const loadImg=src=>{const i=new Image();i.src=src;return i.decode().then(()=>i)};
+async function svgImage(svg,extra=""){
+  const vb=svg.getAttribute("viewBox").split(/[\s,]+/).map(Number),c=svg.cloneNode(true);
+  ["class","style","role","aria-label","aria-hidden"].forEach(a=>c.removeAttribute(a));
+  c.querySelectorAll(".rb").forEach(p=>{p.removeAttribute("class");p.setAttribute("opacity",".55")});
+  c.setAttribute("width",vb[2]);c.setAttribute("height",vb[3]);c.setAttribute("font-family","Noto Sans, Helvetica, Arial, sans-serif");c.setAttribute("overflow","visible");
+  if(extra){const d=document.createElementNS(NS,"defs");d.innerHTML=extra;c.prepend(d)}
+  const s=resVars()(new XMLSerializer().serializeToString(c));
+  return{img:await loadImg(svgURL(s)),w:vb[2],h:vb[3]};
+}
+const meas=document.createElement("canvas").getContext("2d");
+function setF(x,size,w=400){x.font=`${w} ${size}px ${FONT}`}
+function fit(x,t,w){if(x.measureText(t).width<=w)return t;while(t&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"}
+function wrap(t,size,w){setF(meas,size);const out=[];let line="";t.split(/\s+/).forEach(word=>{const n=line?line+" "+word:word;if(line&&meas.measureText(n).width>w){out.push(line);line=word}else line=n});if(line)out.push(line);return out}
+function text(x,t,X,Y,size,color,o={}){setF(x,size,o.w);x.fillStyle=color;x.textAlign=o.al||"left";x.textBaseline="alphabetic";x.fillText(o.max?fit(x,t,o.max):t,X,Y)}
+async function rowItem(r){
+  const mark=r.querySelector(".sw,.mk"),mini=r.querySelector("svg.mini"),pri=r.querySelector(".qh,.nm"),sec=r.querySelector(".qv,.sub"),pct=r.querySelector(".pct");
+  const small=pri&&pri.querySelector("small"),priT=pri?[...pri.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(""):"";
+  let mi=null;if(mini){const p=mini.querySelector("path"),id=(p.getAttribute("fill")||"").slice(5,-1),g=document.getElementById(id);mi=await svgImage(mini,g?g.outerHTML:"")}
+  const mc=mark&&getComputedStyle(mark).backgroundColor,round=mark&&mark.classList.contains("mk"),op=+(r.style.opacity||1);
+  const big=pri&&pri.classList.contains("qh"),h=sec||mi?86:62,line=r.previousElementSibling&&r.previousElementSibling.classList.contains("row");
+  return{h:()=>h,draw(x,X,Y,W){
+    if(line){x.fillStyle="#262626";x.fillRect(X,Y,W,2)}
+    x.globalAlpha=op;let tx=X,cy=Y+h/2;
+    if(mi){x.drawImage(mi.img,X+4,cy-30,60,60);tx=X+84}
+    else if(mark){x.fillStyle=mc;x.beginPath();round?x.arc(X+12,cy,12,0,Math.PI*2):x.roundRect(X,cy-12,24,24,6);x.fill();tx=X+48}
+    let pw=0;if(pct){setF(x,28);pw=x.measureText(pct.textContent).width+20;text(x,pct.textContent,X+W,cy+10,28,"#EDEDED",{al:"right"})}
+    const mw=W-(tx-X)-pw,py=sec?cy-6:cy+10,ps=big?34:28;
+    text(x,priT,tx,py,ps,"#EDEDED",{max:mw});
+    if(small){setF(x,ps);const sx=tx+Math.min(mw,x.measureText(priT).width)+14;text(x,small.textContent,sx,py,22,"#8A8A8A",{max:Math.max(0,tx+mw-sx)})}
+    if(sec)text(x,sec.textContent,tx,cy+28,22,"#8A8A8A",{max:mw});
+    x.globalAlpha=1}};
+}
+function barItem(b){
+  const segs=[...b.children].map(s=>({f:+s.style.flex||1,c:getComputedStyle(s).backgroundColor}));
+  return{h:()=>48,draw(x,X,Y,W){const tot=segs.reduce((a,s)=>a+s.f,0),gap=4,avail=W-gap*(segs.length-1);let sx=X;
+    x.save();x.beginPath();x.roundRect(X,Y+8,W,28,14);x.clip();segs.forEach(s=>{const w=avail*s.f/tot;x.fillStyle=s.c;x.fillRect(sx,Y+8,w,28);sx+=w+gap});x.restore()}};
+}
+function noteItem(p){const lines=W=>wrap(p.textContent,22,W);return{h:W=>lines(W).length*32+16,draw(x,X,Y,W){lines(W).forEach((l,i)=>text(x,l,X,Y+36+i*32,22,"#8A8A8A"))}}}
+function headItem(t){return{h:()=>56,draw(x,X,Y,W){text(x,t,X+W/2,Y+38,28,"#EDEDED",{al:"center"})}}}
+async function svgItem(s){
+  const im=await svgImage(s),wide=s.classList.contains("flow"),dw=W=>wide?W:Math.min(W,340);
+  return{h:W=>dw(W)*im.h/im.w+24,draw(x,X,Y,W){const w=dw(W);x.drawImage(im.img,X+(W-w)/2,Y+8,w,w*im.h/im.w)}};
+}
+async function colsItem(c){
+  const cols=await Promise.all([...c.children].map(itemsOf)),gap=56,cw=W=>(W-gap*(cols.length-1))/cols.length;
+  return{h:W=>Math.max(...cols.map(l=>l.reduce((a,it)=>a+it.h(cw(W)),0))),draw(x,X,Y,W){const w=cw(W);cols.forEach((l,i)=>{let y=Y;l.forEach(it=>{it.draw(x,X+i*(w+gap),y,w);y+=it.h(w)})})}};
+}
+async function itemsOf(node){
+  const out=[];
+  for(const c of node.children){
+    if(c.hidden||c.matches("h2,button"))continue;
+    if(c.classList.contains("row"))out.push(await rowItem(c));
+    else if(c.classList.contains("bar"))out.push(barItem(c));
+    else if(c.matches("p.note"))out.push(noteItem(c));
+    else if(c.matches("h3"))out.push(headItem(c.textContent));
+    else if(c.matches("svg"))out.push(await svgItem(c));
+    else if(c.classList.contains("donuts"))out.push(await colsItem(c));
+    else if(c.children.length)out.push(...await itemsOf(c));
+  }
+  return out;
+}
+async function drawReport(PH){
+  try{await document.fonts.ready}catch(e){}
+  const pages=[];let x,y;
+  const newPage=()=>{const cv=document.createElement("canvas");cv.width=PW;cv.height=PH;x=cv.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,PW,PH);pages.push(cv);y=PM};
+  const put=(it,need)=>{const h=it.h(CW);if(y+Math.max(h,need||0)>PH-PM&&y>PM)newPage();it.draw(x,PM,y,CW);y+=h};
+  newPage();
+  /* Title and lei */
+  const date=new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+  put({h:()=>170,draw(x,X,Y,W){text(x,"HĀLAU HEKILI - SEMESTER 01",X+W/2,Y+30,22,"#8A8A8A",{al:"center"});text(x,"My Lei of Huakaʻi",X+W/2,Y+96,56,"#EDEDED",{al:"center"});text(x,date,X+W/2,Y+140,24,"#8A8A8A",{al:"center"})}});
+  const lei=await loadImg(svgURL(leiSVG(false)));
+  put({h:()=>760,draw(x,X,Y,W){x.drawImage(lei,X+(W-720)/2,Y,720,720)}});
+  /* Each analytics card as a section */
+  for(const card of document.querySelectorAll("#stats .grid .card:not(.lei)")){
+    const its=await itemsOf(card),title=card.querySelector("h2").textContent;
+    if(!its.length)continue;
+    const head={h:()=>80,draw(x,X,Y,W){x.fillStyle="#262626";x.fillRect(X,Y+8,W,2);setF(x,22);x.letterSpacing="2px";text(x,title.toUpperCase(),X,Y+60,22,"#8A8A8A");x.letterSpacing="0px"}};
+    const all=head.h(CW)+its.reduce((a,it)=>a+it.h(CW),0);
+    put(head,all<=PH-PM*2?all:head.h(CW)+its[0].h(CW));its.forEach(it=>put(it));y+=36;
+  }
+  return{pages,end:y};
+}
+/* The whole analytics report as one tall PNG */
+async function analyticsPNG(){
+  const {pages,end}=await drawReport(6000),src=pages[0],h=Math.min(src.height,Math.ceil(end+60)),out=document.createElement("canvas");
+  out.width=PW;out.height=h;const c=out.getContext("2d");c.drawImage(src,0,0);text(c,"Huakaʻi pua",PW/2,h-28,20,"#5E5E5E",{al:"center"});
+  return new Promise(r=>out.toBlob(r,"image/png"));
+}
+const dlBtn=document.getElementById("dlLei"),saveBox=document.getElementById("saveBox");
+dlBtn.addEventListener("click",async()=>{
+  dlBtn.disabled=true;dlBtn.textContent="Preparing…";
+  try{
+    const blob=await leiPNG();
+    showSave(blob,dlBtn);
+  }catch(e){}
+  dlBtn.disabled=false;dlBtn.textContent="Download PNG";
+});
+/* Show an image in the save dialog: right-click or press and hold to save it */
+let saveFrom=null;
+function showSave(blob,from){const im=document.getElementById("saveImg");if(im.src.startsWith("blob:"))URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(blob);saveFrom=from;saveBox.hidden=false;document.getElementById("saveClose").focus()}
+document.getElementById("saveClose").addEventListener("click",()=>{saveBox.hidden=true;(saveFrom||dlBtn).focus()});
+const stBtn=document.getElementById("dlStats");
+stBtn.addEventListener("click",async()=>{
+  stBtn.disabled=true;stBtn.textContent="Preparing…";
+  try{showSave(await analyticsPNG(),stBtn)}catch(e){console.error(e)}
+  stBtn.disabled=false;stBtn.textContent="Download";
+});
+document.getElementById("toStats").addEventListener("click",showStats);
+document.getElementById("stBack").addEventListener("click",()=>{stats.hidden=true;document.getElementById("toStats").focus()});
+
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,120)});
+render();
+</script>
+</body>
+</html>
