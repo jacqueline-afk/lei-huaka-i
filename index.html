@@ -928,20 +928,28 @@ let saveFrom=null;
 function showSave(blob,from){const im=document.getElementById("saveImg");if(im.src.startsWith("blob:"))URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(blob);saveFrom=from;saveBox.hidden=false;document.getElementById("saveClose").focus()}
 document.getElementById("saveClose").addEventListener("click",()=>{saveBox.hidden=true;(saveFrom||dlBtn).focus()});
 const stBtn=document.getElementById("dlStats");
-stBtn.addEventListener("click",async()=>{
-  stBtn.disabled=true;stBtn.textContent="Preparing…";
+async function downloadStats(btn,auto){
+  if(btn){btn.disabled=true;btn.textContent="Preparing…"}
   try{
     const blob=await analyticsPNG();let dl=null;
     try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
-    if(dl){try{await dl.save({filename:fileName(),data:blob})}catch(e){if(!e||e.code!=="declined")showSave(blob,stBtn)}}
+    if(dl){try{await dl.save({filename:fileName(),data:blob})}catch(e){if(!auto&&(!e||e.code!=="declined"))showSave(blob,stBtn)}}
     else{
       /* outside Claude (for example on GitHub Pages): a normal browser download with the same file name */
       const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
     }
   }catch(e){console.error(e)}
-  stBtn.disabled=false;stBtn.textContent="Download";
-});
-document.getElementById("toStats").addEventListener("click",showStats);
+  if(btn){btn.disabled=false;btn.textContent="Download"}
+}
+stBtn.addEventListener("click",()=>downloadStats(stBtn,false));
+/* Reaching the analytics screen downloads the file once; again only if the name, picks or lei settings changed */
+let lastAuto="";
+function autoDownload(){
+  const key=[userName,...ORDER.map(k=>picks[k]),...[...document.querySelectorAll("#patCtl input")].map(i=>i.value)].join("|");
+  if(key===lastAuto)return;lastAuto=key;
+  setTimeout(()=>{if(!stats.hidden)downloadStats(null,true)},1600);
+}
+document.getElementById("toStats").addEventListener("click",()=>{showStats();if(!stats.hidden)autoDownload()});
 document.getElementById("stBack").addEventListener("click",()=>{stats.hidden=true;document.getElementById("toStats").focus()});
 
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,120)});
