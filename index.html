@@ -152,9 +152,9 @@ body.howto #cells,body.howto #zlabs{display:none}
 #stats.enter .foot{animation:patIn .5s ease 1.15s both}
 @media (prefers-reduced-motion:reduce){#stats.enter,#stats.enter *{animation:none!important}}
 #stats .card.lei{grid-row:span 2}
-#stats .card.lei #stLei{margin:auto auto 14px}
+#stats .card.lei #stLei{margin:auto}
 #stats .card.lei #dlLei{margin-bottom:auto}
-#stats .qh{font-size:15px}
+#stats .card .qh{font-size:15px}
 #stats .note.cap{margin:-4px 0 12px}
 #stats .flow .rb{cursor:pointer}
 #ribPop{position:fixed;z-index:40;width:min(300px,calc(100vw - 24px));background:#0E0E0E;border:1px solid #333;border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.6);animation:patIn .2s ease both}
@@ -169,9 +169,9 @@ body.howto #cells,body.howto #zlabs{display:none}
 #ribPop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13px}
 #ribPop dt{color:var(--soft)}
 #ribPop dd{margin:0;color:var(--ink)}
-#stats .qv{font-size:13px}
-#stats .qh small{font-size:inherit;margin-left:6px}
-#stats .foot{position:sticky;bottom:0;background:#000;justify-content:flex-end;border-top:1px solid var(--faint);padding:12px 0 20px;margin-top:28px;z-index:2}
+#stats .card .qv{font-size:13px}
+#stats .card .qh small{font-size:inherit;margin-left:6px}
+#stats .wrap .foot{position:sticky;bottom:0;background:#000;justify-content:flex-end;border-top:1px solid var(--faint);padding:12px 0 20px;margin-top:28px;z-index:2}
 #stats .foot .pill{border-color:var(--faint);color:var(--soft);padding:9px 22px}
 #stats .foot .pill:hover{color:var(--ink)}
 #stats .foot #dlStats{color:#000;background:var(--ink);border-color:var(--ink)}
@@ -233,6 +233,15 @@ body.howto #cells,body.howto #zlabs{display:none}
 #zlabs .zlab i{width:10px;height:10px;border-radius:50%;background:var(--zc);box-shadow:0 0 6px var(--zc)}
 #zlabs .zlab b{font-weight:400;color:var(--soft)}
 body.welcome #sortRow,body.welcome #flow{display:none}
+#prompt .nameIn{margin:22px auto 0;max-width:340px}
+#prompt .nameIn[hidden]{display:none}
+#prompt .nameIn input{width:100%;font:inherit;font-size:20px;color:var(--ink);background:#0A0A0A;border:1px solid #3A3A3A;border-radius:12px;padding:12px 16px;text-align:center;outline:none}
+#prompt .nameIn input:focus{border-color:var(--ink)}
+body.askname #sortRow,body.askname #cells,body.askname #zlabs{display:none}
+body.askname .pua{opacity:0;pointer-events:none}
+body.askname #stage{flex:0 0 0;min-height:0}
+body.askname #prompt{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:48px}
+#stage .pua.spot path{transform:scale(1.2);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 body.welcome #stage{margin-bottom:92px}
 #beginLei{display:none;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;font:inherit;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#000;background:var(--ink);border:0;border-radius:999px;padding:14px 34px;cursor:pointer;white-space:nowrap}
 body.welcome #beginLei{display:block}
@@ -242,7 +251,7 @@ body.welcome #beginLei{display:block}
 </style>
 </head>
 <body class="welcome">
-<div id="prompt" aria-live="polite"><div class="eyebrow"></div><h1 class="q"></h1><div class="how" hidden></div></div>
+<div id="prompt" aria-live="polite"><div class="eyebrow"></div><h1 class="q"></h1><div class="how" hidden></div><div class="nameIn" hidden><input id="nameIn" type="text" autocomplete="given-name" maxlength="40" placeholder="First name" aria-label="Your first name"></div></div>
 <div id="sortRow"><span id="sortLab">Sort by</span>
 <nav aria-labelledby="sortLab">
   <button type="button" data-mode="chrono" aria-pressed="true">Chronological</button>
@@ -282,7 +291,7 @@ body.welcome #beginLei{display:block}
   <div class="eyebrow">Hālau Hekili - Semester 01</div>
   <h1>My Lei of Huakaʻi</h1>
   <div class="grid">
-    <div class="card lei"><h2>Your lei</h2><img id="stLei" alt="Your finished lei"><button type="button" class="pill" id="dlLei">Download PNG</button></div>
+    <div class="card lei"><h2>Your lei</h2><img id="stLei" alt="Your finished lei"></div>
     <div class="card"><h2>Huakaʻi in your lei</h2><div id="stH"></div></div>
     <div class="card"><h2>Huakaʻi by question</h2><div id="stQ"></div></div>
     <div class="card wide"><h2>Zones</h2><p class="note cap">The percentage of ahupuaʻa zones represented in your lei.</p><div id="stZ"></div></div>
@@ -346,7 +355,7 @@ const TXT={
   re:{haw:"Poʻokela",en:"Reimagine",q:"Which huakaʻi most helped you poʻokela, expanding your understanding of the future?"}};
 const allPicked=()=>ORDER.every(k=>picks[k]);
 function setFav(name){
-  if(step==="intro"||step==="welcome"||step==="howto")return;
+  if(step==="intro"||step==="welcome"||step==="howto"||step==="name")return;
   picks[step]=picks[step]===name?null:name;
   markFav();
 }
@@ -355,14 +364,15 @@ let fadeT=null;
 function goStep(s){
   const pr=document.getElementById("prompt"),go=()=>{const from=step;step=s;pat.hidden=true;document.getElementById("stats").hidden=true;tip.style.opacity=0;
     /* leaving the instructions: pua start from the scattered welcome layout and glide into the current sort, as on screen 2 */
-    if(from==="howto"){document.body.classList.remove("howto");render()}else markFav()};
+    if((from==="howto"||from==="name")&&s!=="howto"&&s!=="name"){document.body.classList.remove("howto","askname");render()}else markFav()};
   clearTimeout(fadeT);
-  if(s===step||!(ORDER.includes(s)||ORDER.includes(step))||matchMedia("(prefers-reduced-motion: reduce)").matches){pr.classList.remove("fade");go();return}
+  if(s===step||!(ORDER.includes(s)||ORDER.includes(step)||s==="name"||step==="name")||matchMedia("(prefers-reduced-motion: reduce)").matches){pr.classList.remove("fade");go();return}
   pr.classList.add("fade");fadeT=setTimeout(()=>{go();requestAnimationFrame(()=>pr.classList.remove("fade"))},250);
 }
 function markFav(){
   if(typeof syncAuto==="function")syncAuto();
-  document.body.classList.toggle("howto",step==="howto");if(step!=="howto")demo.innerHTML="";else if(!demo.childElementCount){buildDemo();voro(stage.clientWidth,stage.clientHeight)}
+  if(typeof syncSpot==="function")syncSpot();
+  document.body.classList.toggle("howto",step==="howto");document.body.classList.toggle("askname",step==="name");if(step!=="howto")demo.innerHTML="";else if(!demo.childElementCount){buildDemo();voro(stage.clientWidth,stage.clientHeight)}
   nodes.forEach((n,d)=>{
     n.classList.toggle("fav",d.name===picks.fav);n.classList.toggle("hard",d.name===picks.hard);n.classList.toggle("re",d.name===picks.re);
     const glow=ORDER.filter(k=>picks[k]===d.name).map((k,i)=>`drop-shadow(0 0 ${3+i*3}px var(--tag-${k})) drop-shadow(0 0 ${14+i*8}px var(--tag-${k}))`);
@@ -376,11 +386,11 @@ function markFav(){
     const l=document.createElement("span");l.className="lbl";l.textContent=TXT[s].haw;
     const v=document.createElement("span");v.className="val";v.textContent=picks[s]||"Not chosen yet";t.append(l,v);
   });
-  const i=ORDER.indexOf(step),T=TXT[step],intro=step==="intro"||step==="welcome"||step==="howto";
+  const i=ORDER.indexOf(step),T=TXT[step],intro=step==="intro"||step==="welcome"||step==="howto"||step==="name";
   const pr=document.getElementById("prompt"),back=document.getElementById("back"),next=document.getElementById("next");
   stage.classList.toggle("intro",intro);document.getElementById("picks").hidden=intro;back.hidden=step==="welcome";back.disabled=false;
-  const how=step==="howto";pr.querySelector(".how").hidden=!how;
-  if(intro){pr.querySelector(".eyebrow").textContent="Welcome future ancestor";pr.querySelector(".q").textContent=step==="welcome"?"Each pua represents one huakaʻi from this semester.":how?"You'll choose 3 pua for your lei of huakaʻi.":"You can sort your pua in different ways.";next.disabled=false;next.textContent=how?"Let's go!":"Next";return}
+  const how=step==="howto";pr.querySelector(".how").hidden=!how;pr.querySelector(".nameIn").hidden=step!=="name";
+  if(intro){pr.querySelector(".eyebrow").textContent="Welcome future ancestor";pr.querySelector(".q").textContent=step==="welcome"?"Each pua represents one huakaʻi from this semester.":how?"You'll choose 3 pua for your lei of huakaʻi.":step==="name"?"Before we begin, please share your ʻinoa.":"You can sort your pua in different ways.";next.disabled=step==="name"&&!userName;next.textContent=how?"Let's go!":"Next";if(step==="name")setTimeout(()=>nameIn.focus(),300);return}
   pr.style.setProperty("--acc",`var(--tag-${step})`);
   pr.querySelector(".eyebrow").textContent=`Nīnau ${i+1} of 3 · ${T.en}`;
   const q=pr.querySelector(".q"),w=T.haw.toLowerCase(),[qa,qc]=T.q.split(w),em=document.createElement("em");em.textContent=w;q.textContent="";q.append(qa,em,qc);
@@ -388,9 +398,15 @@ function markFav(){
   next.textContent="Next";
 }
 document.querySelectorAll("#picks button[data-step]").forEach(b=>b.addEventListener("click",()=>goStep(b.dataset.step)));
-document.getElementById("back").addEventListener("click",()=>{if(step==="intro"){step="welcome";tip.style.opacity=0;render();document.getElementById("beginLei").focus();return}const i=ORDER.indexOf(step);goStep(i>0?ORDER[i-1]:i===0?"howto":"intro")});
-document.getElementById("next").addEventListener("click",()=>{if(step==="intro"){goStep("howto");return}if(step==="howto"){goStep("fav");return}const i=ORDER.indexOf(step);if(!picks[step])return;if(i<2)goStep(ORDER[i+1]);else{const pr=document.getElementById("prompt");pr.classList.add("fade");setTimeout(()=>{showPattern();pr.classList.remove("fade")},250)}});
+document.getElementById("back").addEventListener("click",()=>{if(step==="intro"){step="welcome";tip.style.opacity=0;render();document.getElementById("beginLei").focus();return}const i=ORDER.indexOf(step);goStep(i>0?ORDER[i-1]:i===0?"name":step==="name"?"howto":"intro")});
+document.getElementById("next").addEventListener("click",()=>{if(step==="intro"){goStep("howto");return}if(step==="howto"){goStep("name");return}if(step==="name"){if(userName)goStep("fav");return}const i=ORDER.indexOf(step);if(!picks[step])return;if(i<2)goStep(ORDER[i+1]);else{const pr=document.getElementById("prompt");pr.classList.add("fade");setTimeout(()=>{showPattern();pr.classList.remove("fade")},250)}});
 const items=[...DATA].sort(byDate);
+/* Name screen: the student's first name, used to name their download */
+let userName="";
+const nameIn=document.getElementById("nameIn");
+nameIn.addEventListener("input",()=>{userName=nameIn.value.trim();if(step==="name")document.getElementById("next").disabled=!userName});
+nameIn.addEventListener("keydown",e=>{if(e.key==="Enter"&&userName)document.getElementById("next").click()});
+const fileName=()=>(userName||"my").replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g,"-")+"-lei-huaka-i.png";
 /* Instructions screen: how to answer the three nīnau */
 (()=>{const how=document.querySelector("#prompt .how"),D={fav:"the past",hard:"who you are today",re:"the future"};
   const p=document.createElement("p");p.textContent="To weave your lei of huakaʻi, you'll respond to three questions. For each question, choose one pua that best represents your response. Mākaukau?";
@@ -424,7 +440,7 @@ items.forEach(d=>{
   const o=document.createElementNS(NS,"ellipse");o.setAttribute("class","orbit");o.setAttribute("cx",50);o.setAttribute("cy",50);o.setAttribute("rx",52);o.setAttribute("ry",52);svg.appendChild(o);
   const show=()=>{const b=svg.getBoundingClientRect();tip.textContent=d.name;if(step!=="welcome"){const s=document.createElement("span");s.textContent=detail(d);tip.append(s)}tip.style.left=(b.left+b.width/2)+"px";tip.style.top=b.top+"px";tip.style.opacity=1;if(d._cell)d._cell.classList.add("hot")};
   const hide=()=>{tip.style.opacity=0;if(d._cell)d._cell.classList.remove("hot")};
-  svg.addEventListener("mouseenter",show);svg.addEventListener("mouseleave",hide);svg.addEventListener("focus",show);svg.addEventListener("blur",hide);
+  svg.addEventListener("pointerenter",()=>stopSpot());svg.addEventListener("mouseenter",show);svg.addEventListener("mouseleave",hide);svg.addEventListener("focus",show);svg.addEventListener("blur",hide);
   svg.addEventListener("touchstart",show,{passive:true});
   svg.addEventListener("click",()=>setFav(d.name));
   svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setFav(d.name)}});
@@ -585,6 +601,20 @@ function render(){
 }
 stage.addEventListener("pointermove",e=>{if(mode!=="chrono"||step==="welcome")return;const b=stage.getBoundingClientRect();stage.classList.add("dock");dock(e.clientX-b.left,e.clientY-b.top)});
 stage.addEventListener("pointerleave",()=>{if(mode!=="chrono"||step==="welcome")return;stage.classList.remove("dock");chrono(stage.clientWidth,stage.clientHeight)});
+/* On screen 1 one pua at a time is highlighted with its name, until the viewer hovers a pua themselves */
+let spotT=null,spotStopped=false,spotD=null,spotLast=null;
+function spotOff(){if(spotD){nodes.get(spotD).classList.remove("spot");spotD=null}}
+function spotTick(){
+  spotOff();const pool=items.filter(d=>d.name!==spotLast),d=pool[Math.floor(Math.random()*pool.length)];spotD=d;spotLast=d.name;
+  const n=nodes.get(d);n.classList.add("spot");const b=n.getBoundingClientRect();
+  tip.textContent=d.name;tip.style.left=(b.left+b.width/2)+"px";tip.style.top=b.top+"px";tip.style.opacity=1;
+}
+function syncSpot(){
+  const on=step==="welcome"&&!spotStopped;
+  if(on&&!spotT){spotT=setInterval(spotTick,2400);setTimeout(()=>{if(spotT&&!spotD)spotTick()},1200)}
+  if(!on&&spotT){clearInterval(spotT);spotT=null;spotOff();tip.style.opacity=0}
+}
+function stopSpot(){if(step==="welcome"&&!spotStopped){spotStopped=true;syncSpot()}}
 /* On screen 2 the sort cycles on its own until the viewer picks a sort tab themselves */
 let autoSort=null,autoStopped=false;
 function setMode(m){mode=m;tip.style.opacity=0;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===m));render()}
@@ -892,15 +922,7 @@ async function analyticsPNG(){
   out.width=PW;out.height=h;const c=out.getContext("2d");c.drawImage(src,0,0);text(c,"Huakaʻi pua",PW/2,h-28,20,"#5E5E5E",{al:"center"});
   return new Promise(r=>out.toBlob(r,"image/png"));
 }
-const dlBtn=document.getElementById("dlLei"),saveBox=document.getElementById("saveBox");
-dlBtn.addEventListener("click",async()=>{
-  dlBtn.disabled=true;dlBtn.textContent="Preparing…";
-  try{
-    const blob=await leiPNG();
-    showSave(blob,dlBtn);
-  }catch(e){}
-  dlBtn.disabled=false;dlBtn.textContent="Download PNG";
-});
+const dlBtn=document.getElementById("dlStats"),saveBox=document.getElementById("saveBox");
 /* Show an image in the save dialog: right-click or press and hold to save it */
 let saveFrom=null;
 function showSave(blob,from){const im=document.getElementById("saveImg");if(im.src.startsWith("blob:"))URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(blob);saveFrom=from;saveBox.hidden=false;document.getElementById("saveClose").focus()}
@@ -908,7 +930,12 @@ document.getElementById("saveClose").addEventListener("click",()=>{saveBox.hidde
 const stBtn=document.getElementById("dlStats");
 stBtn.addEventListener("click",async()=>{
   stBtn.disabled=true;stBtn.textContent="Preparing…";
-  try{showSave(await analyticsPNG(),stBtn)}catch(e){console.error(e)}
+  try{
+    const blob=await analyticsPNG();let dl=null;
+    try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){}
+    if(dl){try{await dl.save({filename:fileName(),data:blob})}catch(e){if(!e||e.code!=="declined")showSave(blob,stBtn)}}
+    else showSave(blob,stBtn);
+  }catch(e){console.error(e)}
   stBtn.disabled=false;stBtn.textContent="Download";
 });
 document.getElementById("toStats").addEventListener("click",showStats);
