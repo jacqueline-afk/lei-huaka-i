@@ -390,7 +390,7 @@ function markFav(){
   const pr=document.getElementById("prompt"),back=document.getElementById("back"),next=document.getElementById("next");
   stage.classList.toggle("intro",intro);document.getElementById("picks").hidden=intro;back.hidden=step==="welcome";back.disabled=false;
   const how=step==="howto";pr.querySelector(".how").hidden=!how;pr.querySelector(".nameIn").hidden=step!=="name";
-  if(intro){pr.querySelector(".eyebrow").textContent="Welcome future ancestor";pr.querySelector(".q").textContent=step==="welcome"?"Each pua represents one huakaʻi from this semester.":how?"You'll choose 3 pua for your lei of huakaʻi.":step==="name"?"Before we begin, please share your ʻinoa.":"You can sort your pua in different ways.";next.disabled=step==="name"&&!userName;next.textContent=how?"Let's go!":"Next";if(step==="name")setTimeout(()=>nameIn.focus(),300);return}
+  if(intro){pr.querySelector(".eyebrow").textContent="Welcome future ancestor";pr.querySelector(".q").textContent=step==="welcome"?"Each pua represents one huakaʻi from this semester.":how?"You'll choose 3 pua for your lei of huakaʻi.":step==="name"?"Before we begin, please share your inoa.":"You can sort your pua in different ways.";next.disabled=step==="name"&&!userName;next.textContent=how?"Let's go!":"Next";if(step==="name")setTimeout(()=>nameIn.focus(),300);return}
   pr.style.setProperty("--acc",`var(--tag-${step})`);
   pr.querySelector(".eyebrow").textContent=`Nīnau ${i+1} of 3 · ${T.en}`;
   const q=pr.querySelector(".q"),w=T.haw.toLowerCase(),[qa,qc]=T.q.split(w),em=document.createElement("em");em.textContent=w;q.textContent="";q.append(qa,em,qc);
